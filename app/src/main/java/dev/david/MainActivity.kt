@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
                                 onNotifyFinished = ::applyNotifyFinished,
                                 notifySound = notifySound,
                                 onNotifySound = ::applyNotifySound,
+                                runnerBusy = { path -> runners[path]?.busy == true },
                             )
                     }
 
