@@ -108,8 +108,10 @@ class MainActivity : ComponentActivity() {
                     agent?.close()
                     agent = null
 
-                    // Draw the conversation from disk immediately: an engine restart takes
-                    // a second, and there is no reason to make the user watch it.
+                    // Fade the transcript out, swap it, fade the new one in from nothing. Two
+                    // short phases rather than an overlapping dissolve, which staggered when
+                    // the two transcripts had different heights.
+                    fade.animateTo(0f, tween(120))
                     val opened = Chat(null, lifecycleScope, onSwitch = { p -> pendingSwitch = p })
                     val previous = (step as? Step.Ready)?.chat
                     previous?.let { opened.startFrom(it.bubbles.toList()) }
@@ -119,6 +121,8 @@ class MainActivity : ComponentActivity() {
 
                     openSession = path
                     bootedFor = null
+                    fade.animateTo(1f, tween(170))
+
                     val outcome = withContext(Dispatchers.IO) { boot(Roots.read(filesDir)) }
                     if (outcome is Outcome.Ready) opened.attach(outcome.agent)
                 }
