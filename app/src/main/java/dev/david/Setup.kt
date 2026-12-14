@@ -34,9 +34,9 @@ fun AskForFiles(onOpen: () -> Unit) {
                 .padding(32.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
         ) {
-            Text("Let David see your files", style = MaterialTheme.typography.headlineSmall)
+            Text("Let david see your files", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "To tidy, rename or convert anything, David needs to read and change the files " +
+                "To tidy, rename or convert anything, david needs to read and change the files " +
                     "on this phone. The next screen asks for that. You choose the folders afterwards.",
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -60,7 +60,7 @@ fun ChooseFolders(
                 .padding(horizontal = 16.dp),
         ) {
             Column(Modifier.padding(vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Which folders can David use?", style = MaterialTheme.typography.headlineSmall)
+                Text("Which folders can david use?", style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "It can't see anything you leave unticked. You can change this later.",
                     style = MaterialTheme.typography.bodyMedium,
@@ -90,7 +90,7 @@ fun ChooseFolders(
                     Modifier
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
-            ) { Text(if (chosen.isEmpty()) "Pick at least one" else "Done") }
+            ) { Text(if (chosen.isEmpty()) "Pick at least one" else "done") }
         }
     }
 }

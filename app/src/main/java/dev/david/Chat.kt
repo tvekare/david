@@ -13,14 +13,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -326,7 +323,9 @@ private fun Revealing(
             return@LaunchedEffect
         }
         while (shown < text.length) {
-            shown = minOf(text.length, shown + maxOf(1, text.length / 10))
+            // Fixed-ish duration: roughly 400 ms for any length, so a short line still
+            // reads as typing and a long one does not crawl.
+            shown = minOf(text.length, shown + maxOf(1, text.length / 24))
             withFrameNanos { }
         }
     }
@@ -378,19 +377,15 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
-    // Intrinsic height so the squircles match the field exactly, including when it grows.
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .height(IntrinsicSize.Min),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.Bottom,
     ) {
         FilledTonalIconButton(
             onClick = onMenu,
-            modifier =
-                Modifier
-                    .width(FIELD_HEIGHT)
-                    .fillMaxHeight(),
+            modifier = Modifier.size(FIELD_HEIGHT),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
 
@@ -418,10 +413,7 @@ private fun Composer(
         FilledIconButton(
             onClick = { chat.send() },
             enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-            modifier =
-                Modifier
-                    .width(FIELD_HEIGHT)
-                    .fillMaxHeight(),
+            modifier = Modifier.size(FIELD_HEIGHT),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
     }

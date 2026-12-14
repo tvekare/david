@@ -16,7 +16,7 @@
 
     <application
         android:label="david"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.David">
 
         <service
             android:name=".DavidService"
