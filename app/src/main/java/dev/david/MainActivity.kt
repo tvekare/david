@@ -2,6 +2,7 @@ package dev.david
 
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -26,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -85,8 +87,17 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = colors) {
                 // The splash is an overlay that fades out, not a screen that is swapped:
                 // a crossfade between them showed a flash of nothing in between.
+                // Keep the splash up long enough to be seen: unpacking from cache takes
+                // milliseconds, and a blink reads as a glitch.
                 var splash by remember { mutableStateOf(true) }
-                LaunchedEffect(step) { if (step is Step.Ready) splash = false }
+                val startedAt = remember { SystemClock.elapsedRealtime() }
+                LaunchedEffect(step) {
+                    if (step is Step.Ready) {
+                        val elapsed = SystemClock.elapsedRealtime() - startedAt
+                        delay((SPLASH_MS - elapsed).coerceAtLeast(0))
+                        splash = false
+                    }
+                }
 
                 // Opaque: during a fade, both layers are translucent, and whatever is behind
                 // them shows through. Without this the transition blends into the window.
@@ -243,6 +254,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
+        const val SPLASH_MS = 900L
         const val ENTER_TO_SEND = "enter_to_send"
     }
 }
