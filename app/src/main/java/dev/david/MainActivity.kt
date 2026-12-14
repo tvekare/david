@@ -159,6 +159,7 @@ class MainActivity : ComponentActivity() {
                                 enterToSend = enterToSend,
                                 onEnterToSend = ::applyEnterToSend,
                                 onSkillsChanged = ::refreshSessions,
+                                onSaveKey = ::saveKey,
                             )
                     }
 
@@ -212,6 +213,23 @@ class MainActivity : ComponentActivity() {
     private fun applyEnterToSend(send: Boolean) {
         enterToSend = send
         prefs.edit().putBoolean(ENTER_TO_SEND, send).apply()
+    }
+
+    /** Write the key and model, then reboot the engine so the next turn uses them. */
+    private fun saveKey(
+        key: String,
+        model: String,
+    ) {
+        runCatching {
+            File(filesDir, "opts.json").writeText(
+                JSONObject().put("apiKey", key).put("model", model).toString(),
+            )
+        }
+        agent?.close()
+        agent = null
+        bootedFor = null
+        pendingSwitch = null
+        advance()
     }
 
     private fun refreshSessions() {

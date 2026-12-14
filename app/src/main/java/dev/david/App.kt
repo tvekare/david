@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -41,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -77,6 +80,7 @@ fun App(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
+    onSaveKey: (String, String) -> Unit,
     alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -102,6 +106,7 @@ fun App(
     var skillList by remember { mutableStateOf(false) }
     var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
     var doomed by remember { mutableStateOf<Sessions.Item?>(null) }
+    var keyDialog by remember { mutableStateOf(false) }
 
     // Back walks out one screen at a time and only then leaves the app.
     BackHandler(enabled = openSkill != null) { openSkill = null }
@@ -131,33 +136,32 @@ fun App(
                         .fillMaxHeight()
                         .padding(vertical = 8.dp, horizontal = 12.dp),
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Column(Modifier.verticalScroll(rememberScrollState())) {
-                            sessions.forEach { session ->
-                                Box(
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .combinedClickable(
-                                            indication = null,
-                                            interactionSource = remember { MutableInteractionSource() },
-                                            onClick = {
-                                                chat.open(session.file.path)
-                                                scope.launch { drawer.close() }
-                                            },
-                                            onLongClick = { doomed = session },
-                                        ),
-                                ) {
-                                    Text(
-                                        session.title,
-                                        modifier =
-                                            Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(sessions, key = { it.file.path }) { session ->
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .animateItem()
+                                    .combinedClickable(
+                                        indication = null,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        onClick = {
+                                            chat.open(session.file.path)
+                                            scope.launch { drawer.close() }
+                                        },
+                                        onLongClick = { doomed = session },
+                                    ),
+                            ) {
+                                Text(
+                                    session.title,
+                                    modifier =
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
                             }
                         }
                     }
@@ -234,12 +238,23 @@ fun App(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
+                        onKey = { keyDialog = true },
                         onBack = { settings = false },
                     )
                 else ->
                     ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
             }
         }
+    }
+
+    if (keyDialog) {
+        KeyDialog(
+            onDismiss = { keyDialog = false },
+            onSave = { key, model ->
+                keyDialog = false
+                onSaveKey(key, model)
+            },
+        )
     }
 
     doomed?.let { session ->
@@ -292,6 +307,7 @@ fun SettingsScreen(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkills: () -> Unit,
+    onKey: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -311,6 +327,20 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(inset),
         ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onKey,
+                    ).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("API key and model", style = MaterialTheme.typography.bodyLarge)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)
             }
@@ -457,4 +487,43 @@ private fun SettingRow(
         Text(label, style = MaterialTheme.typography.bodyLarge)
         control()
     }
+}
+
+/** Two fields, because a key alone does not say which model to ask for. */
+@Composable
+private fun KeyDialog(
+    onDismiss: () -> Unit,
+    onSave: (String, String) -> Unit,
+) {
+    var key by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("API key") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Paste your key. OpenRouter keys can also generate images, video and audio.")
+                OutlinedTextField(
+                    value = key,
+                    onValueChange = { key = it },
+                    label = { Text("key") },
+                    singleLine = true,
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it },
+                    label = { Text("model, e.g. anthropic/claude-sonnet-4.5") },
+                    singleLine = true,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = key.isNotBlank() && model.isNotBlank(),
+                onClick = { onSave(key.trim(), model.trim()) },
+            ) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
