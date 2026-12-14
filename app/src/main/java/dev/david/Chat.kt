@@ -359,8 +359,16 @@ private fun Transcript(
     }
 
     Box(Modifier.fillMaxWidth()) {
-        chat.outgoing?.let { old -> BubbleList(chat, old, Modifier.alpha(1f - mix.value)) }
-        BubbleList(chat, chat.bubbles, Modifier.alpha(if (chat.outgoing != null) mix.value else 1f))
+        // Sequential, not overlapping: the old text is fully gone before the new text
+        // starts arriving. An overlap staggers when the two have different heights.
+        chat.outgoing?.let { old ->
+            BubbleList(chat, old, Modifier.alpha((1f - mix.value * 2f).coerceIn(0f, 1f)))
+        }
+        BubbleList(
+            chat,
+            chat.bubbles,
+            Modifier.alpha(if (chat.outgoing != null) (mix.value * 2f - 1f).coerceIn(0f, 1f) else 1f),
+        )
     }
 }
 
