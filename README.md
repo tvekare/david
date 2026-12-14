@@ -1,20 +1,22 @@
 # david
 
 A chat app that can actually do the thing you asked for, on the phone you are holding.
-Not a chat box that apologises and suggests you try a computer: it has a real shell, a
-real Python, and real access to the folders you grant it, so "convert these to mp3",
-"unzip that", "rename these photos by date", "edit this .docx", "grab that video",
-"pull the tables out of this PDF" are requests rather than wishes. Paste an API key, pick
-your folders, and talk to it — there is nothing else to set up. And at the top of what it
-can do: **generate images, video and audio** if your key is from OpenRouter, which is
-the one provider that serves all three.
+Not a chat box that apologises and suggests you try a computer: the tooling is not
+arbitrarily restricted, so it can do most of what your phone can do. "Convert these to
+mp3", "unzip that", "rename these photos by date", "edit this .docx", "grab that video",
+"pull the tables out of this PDF", "merge these two PDFs", "strip the location data off
+these screenshots", "find the 200 MB of duplicates in my downloads" — requests, not
+wishes. Paste an API key, pick your folders, and talk to it; there is nothing else to set
+up. And at the top of what it can do: **generate images, video and audio** if your key is
+from OpenRouter, the one provider that serves all three.
 
-Two rules shape everything else. It can only touch the folders you tick, and anything it
-is about to destroy is copied first so "put it back" means what it says. The transcript
-stays quiet — no tool chips, no command lines, no progress bars — because you asked for
-an assistant, not a terminal with rounded corners. Long jobs keep running while you use
-the app, and if the phone kills one, it resumes from where it stopped rather than making
-you start again.
+Long tasks don't lock you in. Leave one working through a folder of videos and start
+another chat for something else entirely — the first tells you when it lands, with a dot
+in the chat list or a notification if you asked for one. If Android kills a background
+task, it picks up where it stopped rather than starting the job over, because the work is
+checkpointed rather than held in memory. The transcript stays quiet throughout: no tool
+chips, no command lines, no progress bars, because you asked for an assistant and not a
+terminal with rounded corners.
 
 ## How it works
 
@@ -67,10 +69,3 @@ adb exec-out run-as dev.david sh -c 'cat > files/opts.json' < opts.json
 Same check locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
 :app:lintDebug :app:assembleDebug`, plus `node --test "tools/*.test.js"`.
 
-## Known gaps
-
-Switching conversations restarts the engine on that session's file and draws the
-transcript from the JSONL, because `switch_session` never answers on this engine. Parallel
-chats (a runner per conversation, dots in the drawer, notifications when a background
-answer lands) are designed but not built. Media generation needs the OpenRouter-only
-tools wired into the guard's allowlist. See [LATER.md](LATER.md).
