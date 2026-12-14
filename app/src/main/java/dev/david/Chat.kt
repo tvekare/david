@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -85,6 +86,8 @@ class Chat(
         val confirmId: String? = null,
         val reveal: Boolean = true,
     ) {
+        val id: Long = nextId++
+
         var text by mutableStateOf(initial)
         var answerable by mutableStateOf(confirmId != null)
     }
@@ -205,6 +208,8 @@ class Chat(
     }
 
     companion object {
+        private var nextId = 0L
+
         /** Used when the runtime or credentials are missing: says so, takes no input. */
         fun stub(
             notice: String,
@@ -254,8 +259,8 @@ private fun Transcript(
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(chat.bubbles.size) { i ->
-            BubbleRow(chat.bubbles[i]) { id, yes -> chat.answer(id, yes) }
+        items(chat.bubbles, key = { it.id }) { bubble ->
+            BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
         }
         item {
             AnimatedVisibility(
@@ -312,10 +317,16 @@ private fun Revealing(
     reveal: Boolean,
     color: Color,
 ) {
-    var shown by remember(text) { mutableIntStateOf(if (reveal) 0 else text.length) }
-    LaunchedEffect(text) {
+    // Not keyed on text: streaming grows it every frame, and resetting shown would make
+    // the answer vanish and retype itself on each chunk.
+    var shown by remember { mutableIntStateOf(if (reveal) 0 else text.length) }
+    LaunchedEffect(text.length) {
+        if (!reveal) {
+            shown = text.length
+            return@LaunchedEffect
+        }
         while (shown < text.length) {
-            shown = minOf(text.length, shown + 5)
+            shown = minOf(text.length, shown + maxOf(1, text.length / 10))
             withFrameNanos { }
         }
     }
