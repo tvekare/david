@@ -1,6 +1,7 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -44,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +56,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -63,6 +68,7 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -437,10 +443,12 @@ private fun Revealing(
         return
     }
 
-    var now by remember { mutableIntStateOf(0) }
+    // Milliseconds since epoch do not fit in an Int; that truncation is what made every
+    // letter sit at alpha 0 and the chat look dead.
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
-            now = System.currentTimeMillis().toInt()
+            now = System.currentTimeMillis()
             withFrameMillis { }
         }
     }
@@ -455,10 +463,10 @@ private fun Revealing(
         remember(elapsed, text, body) {
             buildAnnotatedString {
                 val stagger = Reveal.stagger(text.length)
-                val full = ((elapsed - Reveal.FADE_MS) / stagger).toInt().coerceIn(0, text.length)
+                val full = Reveal.visible(elapsed, text.length)
                 append(text.substring(0, full))
                 for (i in full until text.length) {
-                    val alpha = ((elapsed - i * stagger).toFloat() / Reveal.FADE_MS).coerceIn(0f, 1f)
+                    val alpha = Reveal.alpha(elapsed, i, text.length)
                     if (alpha <= 0f) {
                         withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
                             append(text.substring(i))
@@ -482,6 +490,21 @@ private fun Revealing(
  */
 object Reveal {
     const val FADE_MS = 200
+
+    /** How many letters have finished arriving at [elapsedMs]. */
+    fun visible(
+        elapsedMs: Long,
+        length: Int,
+    ): Int = ((elapsedMs - FADE_MS) / stagger(length)).toInt().coerceIn(0, length)
+
+    /** Opacity of letter [index], 0 before its turn and 1 once its fade is done. */
+    fun alpha(
+        elapsedMs: Long,
+        index: Int,
+        length: Int,
+    ): Float =
+        ((elapsedMs - index.toLong() * stagger(length)) / FADE_MS.toFloat())
+            .coerceIn(0f, 1f)
 
     fun stagger(length: Int): Int = if (length <= 60) 18 else maxOf(4, 1000 / length)
 
@@ -532,72 +555,83 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp),
-        // Bottom: the squircles sit on the field's last line and stay put as it grows.
-        verticalAlignment = Alignment.Bottom,
-    ) {
-        FilledTonalIconButton(
-            onClick = onMenu,
-            modifier = Modifier.size(BUTTON_HEIGHT),
-            shape = MaterialTheme.shapes.large,
-        ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
+    // While the message is leaving, the box holds the grown height it had. When the
+    // departure finishes, crossfade that box into the one-row box rather than animating a
+    // measured height, which is where the jumpiness kept coming from.
+    var grown by remember { mutableStateOf<Dp>(Dp.Unspecified) }
+    val density = LocalDensity.current
+    val compact = chat.ghost == null
 
-        Spacer(Modifier.width(8.dp))
+    Crossfade(targetState = compact, animationSpec = tween(320), label = "composer") { oneRow ->
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            FilledTonalIconButton(
+                onClick = onMenu,
+                modifier = Modifier.size(BUTTON_HEIGHT),
+                shape = MaterialTheme.shapes.large,
+            ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
 
-        // While a message is departing the field keeps every letter where it was and fades
-        // each one out on the beat the transcript fades it in. Nothing shifts sideways.
-        val ghost = chat.ghost
+            Spacer(Modifier.width(8.dp))
 
-        val keyboard = LocalSoftwareKeyboardController.current
+            // While a message is departing the field keeps every letter where it was and fades
+            // each one out on the beat the transcript fades it in. Nothing shifts sideways.
+            val ghost = chat.ghost
 
-        OutlinedTextField(
-            value = ghost ?: chat.draft,
-            onValueChange = { if (ghost == null) chat.draft = it },
-            visualTransformation =
-                if (ghost == null) {
-                    VisualTransformation.None
-                } else {
-                    Departing(
-                        elapsed = chat.ghostElapsed,
-                        stagger = Reveal.stagger(ghost.length),
-                        base = MaterialTheme.colorScheme.onSurface,
-                    )
-                },
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = FIELD_HEIGHT),
-            placeholder = { Text("Ask") },
-            shape = MaterialTheme.shapes.large,
-            maxLines = 4,
-            enabled = chat.usable,
-            // The return key sends unless the user turned that off in settings.
-            keyboardOptions =
-                KeyboardOptions(imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default),
-            // The transcript is the point; the keyboard gets out of the way on send.
-            keyboardActions =
-                KeyboardActions(
-                    onSend = {
-                        chat.send()
-                        keyboard?.hide()
+            val keyboard = LocalSoftwareKeyboardController.current
+
+            OutlinedTextField(
+                value = ghost ?: chat.draft,
+                onValueChange = { if (ghost == null) chat.draft = it },
+                visualTransformation =
+                    if (ghost == null) {
+                        VisualTransformation.None
+                    } else {
+                        Departing(
+                            elapsed = chat.ghostElapsed,
+                            stagger = Reveal.stagger(ghost.length),
+                            base = MaterialTheme.colorScheme.onSurface,
+                        )
                     },
-                ),
-        )
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = FIELD_HEIGHT)
+                        .then(
+                            if (!oneRow && grown != Dp.Unspecified) Modifier.height(grown) else Modifier,
+                        ).onSizeChanged { if (!oneRow) grown = with(density) { it.height.toDp() } },
+                placeholder = { Text("Ask") },
+                shape = MaterialTheme.shapes.large,
+                maxLines = 4,
+                enabled = chat.usable,
+                // The return key sends unless the user turned that off in settings.
+                keyboardOptions =
+                    KeyboardOptions(imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default),
+                // The transcript is the point; the keyboard gets out of the way on send.
+                keyboardActions =
+                    KeyboardActions(
+                        onSend = {
+                            chat.send()
+                            keyboard?.hide()
+                        },
+                    ),
+            )
 
-        Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(8.dp))
 
-        FilledIconButton(
-            onClick = {
-                chat.send()
-                keyboard?.hide()
-            },
-            enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-            modifier = Modifier.size(BUTTON_HEIGHT),
-            shape = MaterialTheme.shapes.large,
-        ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
+            FilledIconButton(
+                onClick = {
+                    chat.send()
+                    keyboard?.hide()
+                },
+                enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
+                modifier = Modifier.size(BUTTON_HEIGHT),
+                shape = MaterialTheme.shapes.large,
+            ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
+        }
     }
 }
 

@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var openSession: String? = null
+    private var openingSession: String? = null
     private var pendingSwitch by mutableStateOf<String?>(null)
 
     /** Drives the transcript fade for a switch; owned by the activity so the host can
@@ -236,7 +237,7 @@ class MainActivity : ComponentActivity() {
                             ).also { next ->
                                 // The chat we are leaving stays on screen, handed over for the mix.
                                 (step as? Step.Ready)?.chat?.let { next.startFrom(it.bubbles.toList()) }
-                                openSession?.let { path ->
+                                openingSession?.let { path ->
                                     next.sessionKey = path
                                     val turns =
                                         runCatching {
@@ -267,6 +268,9 @@ class MainActivity : ComponentActivity() {
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a
+        // One-shot: leaving it set made every later reboot reopen the old conversation.
+        openingSession = openSession
+        openSession = null
         return Outcome.Ready(a)
     }
 
