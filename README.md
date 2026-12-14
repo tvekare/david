@@ -3,19 +3,17 @@
 An attempt at a phone app that lets you do what you actually want, without arbitrary
 restrictions and without needing a computer, a terminal, or a developer environment
 somewhere else. It aims to be usable by anyone who can install an app, while still having
-the reach of a real toolkit underneath. "Convert these to mp3", "unzip that", "rename
-these photos by date", "edit this .docx", "grab that video", "pull the tables out of this
-PDF", "merge these two PDFs", "strip the location data off these screenshots" — that is
-the sort of request it is built for. You paste an API key, choose which folders it may
-touch, and talk to it. If your key is from OpenRouter it can also make images, video and
-audio.
+the reach of a real toolkit underneath. Built for requests like "convert these to mp3",
+"unzip that", "rename these photos by date", "edit this .docx", "grab that video", "pull
+the tables out of this PDF", "merge these two PDFs", "strip the location data off these
+screenshots". You paste an API key, choose which folders it may touch, and talk to it. If
+your key is from OpenRouter it can also make images, video and audio.
 
-It isn't finished, and some of it is rough. What it tries to get right: you can leave a
-long task running and start something else, and the first one tells you when it lands —
-a dot in the chat list, or a notification if you asked for one. Resuming work that Android
-killed mid-task is designed but not built yet. The transcript stays quiet throughout: no
-tool chips, no command lines, no progress bars, because the point is an assistant rather
-than a terminal with rounded corners.
+It isn't finished, and some of it is rough. A long running task can be left in the
+background to notify you when it's done, either by indicator within the app or with an
+android notification. Resuming work that Android killed mid-task is designed but not built
+yet. The transcript stays quiet: no tool chips, no command lines, no progress bars, because
+the point is an assistant rather than a terminal with rounded corners.
 
 ## How it works
 
@@ -25,8 +23,8 @@ the two things a client has to own:
 
 - **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the
   folders you granted, asks before anything destructive, and copies what it touched so
-  `put_it_back` can restore it. This is policy, not a sandbox — the shell runs as the same
-  uid — so it is paired with undo rather than trusted on its own.
+  `put_it_back` can restore it. This is policy, not a sandbox, because the shell runs as the
+  same uid. That is why it is paired with undo rather than trusted on its own.
 - **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token
   counts are dropped in `Protocol.decode`, so the plumbing cannot leak into the
   conversation even by accident.
@@ -43,8 +41,8 @@ Everything is frozen at build time; the repository holds no binaries.
 
 `./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into
 `runtime/`, which is gitignored. The app unpacks one zip on first launch and after each
-update into `filesDir`, and symlinks `usr/bin/{node,python3}` back into `jniLibs`, which is
-why exec-through-symlink works where a copied binary would not.
+update into `filesDir`, then symlinks `usr/bin/{node,python3}` back into `jniLibs`. That is
+why exec through a symlink works where a copied binary would not.
 
 ## Run it
 
