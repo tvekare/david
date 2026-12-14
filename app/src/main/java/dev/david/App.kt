@@ -1,8 +1,14 @@
 package dev.david
-
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -149,28 +155,48 @@ fun App(
             }
         },
     ) {
-        when {
-            openSkill != null ->
-                SkillScreen(openSkill!!) { openSkill = null }
-
-            skillList ->
-                SkillsScreen(
-                    skills = skills,
-                    note = importNote,
-                    onOpen = { openSkill = it },
-                    onImport = { importing = true },
-                    onBack = { skillList = false },
-                )
-
-            settings ->
-                SettingsScreen(
-                    enterToSend = enterToSend,
-                    onEnterToSend = onEnterToSend,
-                    onSkills = { skillList = true },
-                    onBack = { settings = false },
-                )
-
-            else -> ChatScreen(chat, enterToSend) { scope.launch { drawer.open() } }
+        // Chat <-> settings crossfades; settings submenus slide in the direction you moved.
+        val depth =
+            when {
+                openSkill != null -> 3
+                skillList -> 2
+                settings -> 1
+                else -> 0
+            }
+        AnimatedContent(
+            targetState = depth,
+            transitionSpec = {
+                if (initialState == 0 || targetState == 0) {
+                    fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                } else if (targetState > initialState) {
+                    slideInHorizontally(tween(220)) { it / 3 } togetherWith
+                        slideOutHorizontally(tween(220)) { -it / 4 }
+                } else {
+                    slideInHorizontally(tween(220)) { -it / 3 } togetherWith
+                        slideOutHorizontally(tween(220)) { it / 4 }
+                }
+            },
+            label = "screens",
+        ) { level ->
+            when (level) {
+                3 -> SkillScreen(openSkill!!) { openSkill = null }
+                2 ->
+                    SkillsScreen(
+                        skills = skills,
+                        note = importNote,
+                        onOpen = { openSkill = it },
+                        onImport = { importing = true },
+                        onBack = { skillList = false },
+                    )
+                1 ->
+                    SettingsScreen(
+                        enterToSend = enterToSend,
+                        onEnterToSend = onEnterToSend,
+                        onSkills = { skillList = true },
+                        onBack = { settings = false },
+                    )
+                else -> ChatScreen(chat, enterToSend) { scope.launch { drawer.open() } }
+            }
         }
     }
 

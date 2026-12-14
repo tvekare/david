@@ -5,6 +5,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -73,20 +75,22 @@ class MainActivity : ComponentActivity() {
                     else -> lightColorScheme()
                 }
             MaterialTheme(colorScheme = colors) {
-                when (val s = step) {
-                    Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
-                    Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
-                    Step.Loading -> Preparing()
-                    is Step.Ready ->
-                        App(
-                            chat = s.chat,
-                            sessions = sessions,
-                            skills = skills,
-                            root = filesDir,
-                            enterToSend = enterToSend,
-                            onEnterToSend = ::applyEnterToSend,
-                            onSkillsChanged = ::refreshSessions,
-                        )
+                Crossfade(targetState = step, animationSpec = tween(240), label = "step") { current ->
+                    when (current) {
+                        Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
+                        Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
+                        Step.Loading -> Preparing()
+                        is Step.Ready ->
+                            App(
+                                chat = current.chat,
+                                sessions = sessions,
+                                skills = skills,
+                                root = filesDir,
+                                enterToSend = enterToSend,
+                                onEnterToSend = ::applyEnterToSend,
+                                onSkillsChanged = ::refreshSessions,
+                            )
+                    }
                 }
             }
         }
@@ -165,6 +169,9 @@ class MainActivity : ComponentActivity() {
                                 scope = lifecycleScope,
                                 onEnd = { engineGone() },
                                 onSettled = { refreshSessions() },
+                                onBusy = { working ->
+                                    if (working) DavidService.start(this@MainActivity) else DavidService.stop(this@MainActivity)
+                                },
                             ),
                         )
                     is Outcome.Problem -> Step.Ready(Chat.stub(outcome.text, lifecycleScope))
