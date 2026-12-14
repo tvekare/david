@@ -484,7 +484,7 @@ private fun Composer(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
         FilledTonalIconButton(
@@ -516,7 +516,7 @@ private fun Composer(
                 Modifier
                     .weight(1f)
                     .heightIn(min = FIELD_HEIGHT)
-                    .animateContentSize(),
+                    .animateContentSize(alignment = Alignment.BottomStart),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
