@@ -90,7 +90,25 @@ class Agent(
             put("SSL_CERT_FILE", ca.path)
             put("NODE_EXTRA_CA_CERTS", ca.path)
         }
-        process = pb.start()
+        val p = pb.start()
+        process = p
+
+        // Nothing reads stderr -> pi writes diagnostics into a pipe nobody drains, and
+        // once 64 KB accumulates node blocks mid-run. It is also the only view we get
+        // on-device, so it goes to logcat.
+        Thread({
+            val buf = ByteArray(4 * 1024)
+            try {
+                val err = p.errorStream
+                while (true) {
+                    val n = err.read(buf)
+                    if (n < 0) break
+                    Log.w(TAG, String(buf, 0, n).trimEnd())
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "stderr drain ended", e)
+            }
+        }, "pi-stderr").apply { isDaemon = true }.start()
     }
 
     /** Reads until the process exits. Collect once, on IO. */
@@ -167,8 +185,8 @@ class Agent(
         Log.i(TAG, "agent closed")
     }
 
-    private companion object {
-        const val LF = '\n'.code.toByte()
+    companion object {
         const val TAG = "david"
+        private const val LF = '\n'.code.toByte()
     }
 }
