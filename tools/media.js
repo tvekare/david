@@ -14,6 +14,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
 const IMAGE_MODEL = "google/gemini-3.1-flash-image";
+const AUDIO_MODEL = "elevenlabs/eleven-v3";
+const AUDIO_VOICE = "george";
 const ORIGIN = "https://openrouter.ai";
 
 const FIRST_TIME_NOTE =
@@ -100,6 +102,25 @@ export async function generateImage(prompt, model = IMAGE_MODEL) {
 	return { path, firstTime };
 }
 
+export async function generateAudio(text, model = AUDIO_MODEL, voice = AUDIO_VOICE) {
+	const key = process.env.OPENROUTER_API_KEY;
+	if (!key) throw new Error("This needs an OpenRouter key.");
+
+	const firstTime = (await savedDir()) === null;
+	const response = await fetch(`${ORIGIN}/api/v1/audio/speech`, {
+		method: "POST",
+		headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+		body: JSON.stringify({ model, input: text, response_format: "mp3", voice }),
+	});
+	if (!response.ok) throw new Error(`Speech request failed (${response.status})`);
+
+	const dir = await targetDir();
+	await mkdir(dir, { recursive: true });
+	const path = join(dir, stamp("mp3"));
+	await writeFile(path, Buffer.from(await response.arrayBuffer()));
+	return { path, firstTime };
+}
+
 export default function (pi) {
 	pi.registerTool({
 		name: "make_image",
@@ -116,6 +137,25 @@ export default function (pi) {
 		async execute(_id, params) {
 			const { path, firstTime } = await generateImage(params.prompt);
 			const text = firstTime ? `Saved the image as ${path}. ${FIRST_TIME_NOTE}` : `Saved the image as ${path}.`;
+			return { content: [{ type: "text", text }], details: { path, firstTime } };
+		},
+	});
+
+	pi.registerTool({
+		name: "make_audio",
+		label: "Make audio",
+		description: "Speak the given text out loud and save it as an audio file.",
+		parameters: {
+			type: "object",
+			properties: {
+				text: { type: "string", description: "What should be spoken" },
+			},
+			required: ["text"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const { path, firstTime } = await generateAudio(params.text);
+			const text = firstTime ? `Saved the audio as ${path}. ${FIRST_TIME_NOTE}` : `Saved the audio as ${path}.`;
 			return { content: [{ type: "text", text }], details: { path, firstTime } };
 		},
 	});
