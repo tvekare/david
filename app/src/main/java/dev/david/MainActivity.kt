@@ -22,12 +22,16 @@ import org.json.JSONObject
 import java.io.File
 
 class MainActivity : ComponentActivity() {
-
     private var agent: Agent? = null
 
     private sealed interface Outcome {
-        data class Ready(val agent: Agent) : Outcome
-        data class Problem(val text: String) : Outcome
+        data class Ready(
+            val agent: Agent,
+        ) : Outcome
+
+        data class Problem(
+            val text: String,
+        ) : Outcome
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,20 +44,22 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             val outcome = withContext(Dispatchers.IO) { boot() }
             preparing = false
-            chat = when (outcome) {
-                is Outcome.Ready -> Chat(outcome.agent, lifecycleScope)
-                is Outcome.Problem -> Chat.stub(outcome.text, lifecycleScope)
-            }
+            chat =
+                when (outcome) {
+                    is Outcome.Ready -> Chat(outcome.agent, lifecycleScope)
+                    is Outcome.Problem -> Chat.stub(outcome.text, lifecycleScope)
+                }
         }
 
         setContent {
             val dark = isSystemInDarkTheme()
-            val colors = when {
-                Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(this)
-                Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(this)
-                dark -> darkColorScheme()
-                else -> lightColorScheme()
-            }
+            val colors =
+                when {
+                    Build.VERSION.SDK_INT >= 31 && dark -> dynamicDarkColorScheme(this)
+                    Build.VERSION.SDK_INT >= 31 -> dynamicLightColorScheme(this)
+                    dark -> darkColorScheme()
+                    else -> lightColorScheme()
+                }
             MaterialTheme(colorScheme = colors) {
                 val c = chat
                 if (c == null) Preparing() else ChatScreen(c)
@@ -88,7 +94,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun runtimeStamp(): String {
         val info = packageManager.getPackageInfo(packageName, 0)
-        return "${info.longVersionCode}-${info.lastUpdateTime}"
+
+        @Suppress("DEPRECATION")
+        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+        return "$code-${info.lastUpdateTime}"
     }
 
     override fun onDestroy() {

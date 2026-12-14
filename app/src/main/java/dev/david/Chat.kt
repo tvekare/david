@@ -29,9 +29,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +45,15 @@ import kotlinx.coroutines.withContext
  * Transcript state. Deliberately the only state the UI has: bubbles, a draft, and
  * whether it is thinking. No tool list, no activity log, no status.
  */
-class Chat(private val agent: Agent?, private val scope: CoroutineScope) {
-
-    class Bubble(val mine: Boolean, initial: String, val confirmId: String? = null) {
+class Chat(
+    private val agent: Agent?,
+    private val scope: CoroutineScope,
+) {
+    class Bubble(
+        val mine: Boolean,
+        initial: String,
+        val confirmId: String? = null,
+    ) {
         var text by mutableStateOf(initial)
         var answerable by mutableStateOf(confirmId != null)
     }
@@ -88,34 +93,39 @@ class Chat(private val agent: Agent?, private val scope: CoroutineScope) {
         a.prompt(text)
     }
 
-    fun answer(id: String, yes: Boolean) {
+    fun answer(
+        id: String,
+        yes: Boolean,
+    ) {
         agent?.answer(id, yes)
         bubbles.forEach { if (it.confirmId == id) it.answerable = false }
     }
 
-    private fun on(e: Agent.Event) {
+    private fun on(e: Event) {
         when (e) {
-            is Agent.Event.Delta -> {
-                val b = current ?: Bubble(mine = false, "").also {
-                    current = it
-                    bubbles += it
-                }
+            is Event.Delta -> {
+                val b =
+                    current ?: Bubble(mine = false, "").also {
+                        current = it
+                        bubbles += it
+                    }
                 b.text += e.text
             }
-            Agent.Event.Settled -> {
+            Event.Settled -> {
                 current = null
                 busy = false
             }
-            is Agent.Event.Failed -> {
+            is Event.Failed -> {
                 current = null
                 busy = false
                 bubbles += Bubble(mine = false, e.reason)
             }
-            is Agent.Event.Confirm -> {
+            is Event.Confirm -> {
                 // The agent is blocked waiting for the answer; it is not "busy" thinking.
                 current = null
-                val body = listOfNotNull(e.title.takeIf { it.isNotBlank() }, e.message.takeIf { it.isNotBlank() })
-                    .joinToString("\n\n")
+                val body =
+                    listOfNotNull(e.title.takeIf { it.isNotBlank() }, e.message.takeIf { it.isNotBlank() })
+                        .joinToString("\n\n")
                 bubbles += Bubble(mine = false, body, e.id)
             }
         }
@@ -123,8 +133,10 @@ class Chat(private val agent: Agent?, private val scope: CoroutineScope) {
 
     companion object {
         /** Used when the runtime or credentials are missing: says so, takes no input. */
-        fun stub(notice: String, scope: CoroutineScope) =
-            Chat(null, scope).apply { bubbles += Bubble(mine = false, notice) }
+        fun stub(
+            notice: String,
+            scope: CoroutineScope,
+        ) = Chat(null, scope).apply { bubbles += Bubble(mine = false, notice) }
     }
 }
 
@@ -135,15 +147,16 @@ fun ChatScreen(chat: Chat) {
             Modifier
                 .fillMaxSize()
                 .padding(inset)
-                .imePadding()
+                .imePadding(),
         ) {
             val list = rememberLazyListState()
 
             LazyColumn(
                 state = list,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -164,7 +177,10 @@ fun ChatScreen(chat: Chat) {
 }
 
 @Composable
-private fun BubbleRow(bubble: Chat.Bubble, answer: (String, Boolean) -> Unit) {
+private fun BubbleRow(
+    bubble: Chat.Bubble,
+    answer: (String, Boolean) -> Unit,
+) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (bubble.mine) Alignment.End else Alignment.Start,

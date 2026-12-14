@@ -16,7 +16,6 @@ class Bootstrap(
     private val root: File,
     private val version: String,
 ) {
-
     fun ensure() {
         val stamp = File(root, "usr/.version")
         if (stamp.isFile && stamp.readText().trim() == version) return
@@ -27,7 +26,10 @@ class Bootstrap(
         stamp.writeText(version)
     }
 
-    private fun copy(assetDir: String, dest: File) {
+    private fun copy(
+        assetDir: String,
+        dest: File,
+    ) {
         val am = context.assets
         val pending = ArrayDeque<String>().apply { add(assetDir) }
         val buffer = ByteArray(64 * 1024)
