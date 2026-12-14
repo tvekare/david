@@ -40,6 +40,23 @@ android {
 
     buildFeatures { compose = true }
 
+    // The runtime is fetched, not committed: see tools/fetch-runtime.sh.
+    sourceSets {
+        getByName("main") {
+            assets.srcDir("$rootDir/runtime/assets")
+            jniLibs.srcDir("$rootDir/runtime/jniLibs")
+        }
+    }
+
+    // Fail loudly rather than ship an APK with no runtime inside.
+    tasks.named("preBuild") {
+        doFirst {
+            check(file("$rootDir/runtime/assets/pi/cli.js").isFile) {
+                "runtime/ is empty — run ./tools/fetch-runtime.sh"
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
