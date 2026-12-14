@@ -97,14 +97,12 @@ class MainActivity : ComponentActivity() {
                 // Keep the splash up long enough to be seen: unpacking from cache takes
                 // milliseconds, and a blink reads as a glitch.
                 LaunchedEffect(step) {
-                    if (step is Step.Ready) fade.animateTo(1f, tween(240))
                 }
 
                 var splash by remember { mutableStateOf(true) }
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    fade.animateTo(0f, tween(160))
                     openSession = path
                     agent?.close()
                     agent = null
@@ -235,14 +233,16 @@ class MainActivity : ComponentActivity() {
                                 onBusy = { working ->
                                     if (working) DavidService.start(this@MainActivity) else DavidService.stop(this@MainActivity)
                                 },
-                            ).also {
+                            ).also { next ->
+                                // The chat we are leaving stays on screen, handed over for the mix.
+                                (step as? Step.Ready)?.chat?.let { next.startFrom(it.bubbles.toList()) }
                                 openSession?.let { path ->
-                                    it.sessionKey = path
+                                    next.sessionKey = path
                                     val turns =
                                         runCatching {
                                             Sessions.history(File(path))
                                         }.getOrElse { emptyList() }
-                                    it.show(turns)
+                                    next.show(turns)
                                 }
                             },
                         )

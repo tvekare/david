@@ -207,6 +207,11 @@ class Chat(
         outgoing = null
     }
 
+    /** Hand the transcript being replaced to the new chat, so the switch can mix them. */
+    fun startFrom(previous: List<Bubble>) {
+        if (previous.isNotEmpty()) outgoing = previous
+    }
+
     /** The text leaving the field, and how far its departure has got. */
     var ghost by mutableStateOf<String?>(null)
     var ghostElapsed by mutableIntStateOf(0)
