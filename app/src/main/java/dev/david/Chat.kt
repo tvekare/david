@@ -2,9 +2,9 @@ package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -544,11 +544,19 @@ private fun Composer(
         val density = LocalDensity.current
         val pinned = ghost != null || shrinking
         val target = if (ghost != null) lastNatural else emptyHeight
-        val fieldHeight by animateDpAsState(
-            targetValue = target,
-            animationSpec = tween(280, easing = FastOutSlowInEasing),
-            label = "fieldHeight",
-        )
+        val fieldHeight = remember { Animatable(FIELD_HEIGHT.value) }
+        // Snap when pinning, animate only the release: animating on pin was the spurious
+        // extra shrink, since the value started at FIELD_HEIGHT and eased up to the pin.
+        LaunchedEffect(ghost, shrinking) {
+            when {
+                ghost != null -> fieldHeight.snapTo(lastNatural.value)
+                shrinking ->
+                    fieldHeight.animateTo(
+                        targetValue = emptyHeight.value,
+                        animationSpec = tween(280, easing = FastOutSlowInEasing),
+                    )
+            }
+        }
 
         OutlinedTextField(
             value = ghost ?: chat.draft,
@@ -568,7 +576,7 @@ private fun Composer(
                     .weight(1f)
                     .then(
                         if (pinned) {
-                            Modifier.height(fieldHeight)
+                            Modifier.height(fieldHeight.value.dp)
                         } else {
                             Modifier
                                 .heightIn(min = FIELD_HEIGHT)
