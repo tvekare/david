@@ -362,6 +362,11 @@ class MainActivity : ComponentActivity() {
                                         }.getOrElse { emptyList() }
                                     next.show(turns)
                                 }
+                                // Register it, so the dot and reuse work for the chat you
+                                // start on too, not only for ones you switch to.
+                                val key = currentKey ?: openingSession ?: "current"
+                                currentKey = key
+                                runners[key] = next
                             },
                         )
                     is Outcome.Problem -> Step.Ready(Chat.stub(outcome.text, lifecycleScope))
