@@ -1,9 +1,7 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -12,6 +10,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,11 +19,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -55,6 +54,7 @@ import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
@@ -78,7 +78,7 @@ import kotlinx.coroutines.withContext
  * whether it is thinking. No tool list, no activity log, no status.
  */
 class Chat(
-    private var agent: Agent?,
+    initialAgent: Agent? = null,
     private val scope: CoroutineScope,
     private val onEnd: () -> Unit = {},
     private val onSettled: () -> Unit = {},
@@ -121,6 +121,8 @@ class Chat(
 
     private var current: Bubble? = null
 
+    /** Observable: the field's enabled state depends on it, so it must notify. */
+    private var agent: Agent? by mutableStateOf(initialAgent)
     private var collecting = false
 
     init {
@@ -321,6 +323,9 @@ private val FIELD_HEIGHT = 56.dp
  * of the squircles and the box disagree by a few dp. */
 private val BUTTON_HEIGHT = 60.dp
 
+/** Three rows, always: the field never changes height, so nothing has to animate. */
+private val FIELD_ROWS = 104.dp
+
 @Composable
 fun ChatScreen(
     chat: Chat,
@@ -341,7 +346,21 @@ fun ChatScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .alpha(alpha),
-            ) { Transcript(chat, chat.sessionKey) }
+            ) {
+                Transcript(chat, chat.sessionKey)
+                // Text dissolves into the background instead of being cut off by the field.
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(28.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color.Transparent, MaterialTheme.colorScheme.background),
+                            ),
+                        ),
+                )
+            }
             Composer(chat, enterToSend, onMenu)
         }
     }
@@ -587,30 +606,7 @@ private fun Composer(
     // inside is measured unbounded and aligned bottom, so it draws to its natural size
     // instead of being clipped by the animating bounds. That was the jump and the
     // clipped first line. Typing never animates: only a finished departure does.
-    var settling by remember { mutableStateOf(false) }
-    LaunchedEffect(ghost) {
-        if (ghost != null) {
-            settling = true
-        } else if (settling) {
-            delay(340)
-            settling = false
-        }
-    }
-
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .then(
-                if (settling) {
-                    Modifier.animateContentSize(
-                        animationSpec = tween(300, easing = FastOutSlowInEasing),
-                        alignment = Alignment.BottomStart,
-                    )
-                } else {
-                    Modifier
-                },
-            ),
-    ) {
+    Box(Modifier.fillMaxWidth()) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -631,10 +627,10 @@ private fun Composer(
                 modifier =
                     Modifier
                         .weight(1f)
-                        .wrapContentHeight(unbounded = true, align = Alignment.Bottom),
+                        .height(FIELD_ROWS),
                 placeholder = { Text("Ask") },
                 shape = MaterialTheme.shapes.large,
-                maxLines = 4,
+                maxLines = 3,
                 enabled = chat.usable,
                 visualTransformation =
                     if (ghost == null) {
