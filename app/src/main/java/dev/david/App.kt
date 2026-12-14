@@ -73,6 +73,7 @@ fun App(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
+    alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -220,7 +221,8 @@ fun App(
                         onSkills = { skillList = true },
                         onBack = { settings = false },
                     )
-                else -> ChatScreen(chat, enterToSend) { scope.launch { drawer.open() } }
+                else ->
+                    ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
             }
         }
     }
