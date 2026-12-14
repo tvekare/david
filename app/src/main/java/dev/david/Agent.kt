@@ -68,7 +68,9 @@ class Agent(
             "-e",
             File(root, "ext/guard.js").path,
             "--no-mcp",
-            "--no-skills",
+            // Skills live in filesDir and are the app's own; discovery elsewhere stays off.
+            "--skill",
+            File(root, "skills").path,
         )
 
     private var process: Process? = null
@@ -95,6 +97,7 @@ class Agent(
         check(process == null) { "already started" }
         home.mkdirs()
         tmp.mkdirs()
+        File(root, "skills").mkdirs()
 
         val pb = ProcessBuilder(args)
         pb.directory(root)

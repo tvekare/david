@@ -111,10 +111,18 @@ class Chat(
         scope.launch {
             val turns =
                 withContext(Dispatchers.IO) {
-                    a.switchSession(path)
+                    val response = a.switchSession(path)
+                    if (!response.optBoolean("success", true)) {
+                        return@withContext null
+                    }
                     runCatching { a.history() }.getOrElse { emptyList() }
                 }
             withContext(Dispatchers.Main) {
+                if (turns == null) {
+                    // Say so instead of silently clearing the screen.
+                    bubbles += Bubble(mine = false, "I couldn't open that chat.")
+                    return@withContext
+                }
                 bubbles.clear()
                 current = null
                 busy = false
