@@ -3,7 +3,11 @@
 An attempt at a phone app that lets you do what you actually want, without arbitrary
 restrictions and without needing a computer, a terminal, or a developer environment
 somewhere else. It aims to be usable by anyone who can install an app, while still having
-the reach of a real toolkit underneath. Built for requests like "convert these to mp3",
+the reach of a real toolkit underneath. That reach can grow: skills are plain files,
+listed and readable in Settings, and ones you are given can be imported there, so new
+abilities arrive without opening a terminal. When a job keeps recurring, the assistant can
+write it down as a skill itself.
+Built for requests like "convert these to mp3",
 "unzip that", "rename these photos by date", "edit this .docx", "grab that video", "pull
 the tables out of this PDF", "merge these two PDFs", "strip the location data off these
 screenshots". You paste an API key, choose which folders it may touch, and talk to it. If
