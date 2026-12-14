@@ -44,6 +44,12 @@ object Sessions {
         val text: String,
     )
 
+    /** Title for a session path, used by notifications. */
+    fun titleOf(path: String): String {
+        val file = File(path)
+        return runCatching { title(file) }.getOrDefault(file.nameWithoutExtension)
+    }
+
     /** The conversation as the app should draw it, straight from the JSONL. */
     fun history(file: File): List<Turn> {
         val out = ArrayList<Turn>()

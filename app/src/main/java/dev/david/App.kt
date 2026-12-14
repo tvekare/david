@@ -81,6 +81,10 @@ fun App(
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
     onSaveKey: (String, String) -> Unit,
+    notifyFinished: Boolean,
+    onNotifyFinished: (Boolean) -> Unit,
+    notifySound: Boolean,
+    onNotifySound: (Boolean) -> Unit,
     alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
@@ -239,6 +243,10 @@ fun App(
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
                         onKey = { keyDialog = true },
+                        notifyFinished = notifyFinished,
+                        onNotifyFinished = onNotifyFinished,
+                        notifySound = notifySound,
+                        onNotifySound = onNotifySound,
                         onBack = { settings = false },
                     )
                 else ->
@@ -308,6 +316,10 @@ fun SettingsScreen(
     onEnterToSend: (Boolean) -> Unit,
     onSkills: () -> Unit,
     onKey: () -> Unit,
+    notifyFinished: Boolean,
+    onNotifyFinished: (Boolean) -> Unit,
+    notifySound: Boolean,
+    onNotifySound: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -340,6 +352,16 @@ fun SettingsScreen(
             ) {
                 Text("API key and model", style = MaterialTheme.typography.bodyLarge)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
+            SettingRow("Tell me when a background answer is ready") {
+                Switch(checked = notifyFinished, onCheckedChange = onNotifyFinished)
+            }
+            SettingRow("Also make a sound") {
+                Switch(
+                    checked = notifySound,
+                    onCheckedChange = onNotifySound,
+                    enabled = notifyFinished,
+                )
             }
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)

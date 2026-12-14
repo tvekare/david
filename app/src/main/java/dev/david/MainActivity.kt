@@ -66,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private var sessions by mutableStateOf<List<Sessions.Item>>(emptyList())
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
+    private var notifyFinished by mutableStateOf(false)
+    private var notifySound by mutableStateOf(false)
     private var openSession: String? = null
 
     /** One runner per conversation, kept alive while it is working. */
@@ -86,6 +88,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
+        notifyFinished = prefs.getBoolean(NOTIFY, false)
+        notifySound = prefs.getBoolean(NOTIFY_SOUND, false)
+        intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
+            pendingSwitch = session
+            Notifications.clear(this, session)
+        }
 
         setContent {
             val dark = isSystemInDarkTheme()
@@ -128,7 +136,17 @@ class MainActivity : ComponentActivity() {
                             scope = lifecycleScope,
                             onSwitch = { p -> pendingSwitch = p },
                             onEnd = { engineGone() },
-                            onSettled = { refreshSessions() },
+                            onSettled = {
+                                refreshSessions()
+                                if (path != currentKey && prefs.getBoolean(NOTIFY, false)) {
+                                    Notifications.finished(
+                                        this@MainActivity,
+                                        Sessions.titleOf(path),
+                                        path,
+                                        sound = prefs.getBoolean(NOTIFY_SOUND, false),
+                                    )
+                                }
+                            },
                             onBusy = { working ->
                                 if (working) {
                                     DavidService.start(this@MainActivity)
@@ -189,6 +207,10 @@ class MainActivity : ComponentActivity() {
                                 onEnterToSend = ::applyEnterToSend,
                                 onSkillsChanged = ::refreshSessions,
                                 onSaveKey = ::saveKey,
+                                notifyFinished = notifyFinished,
+                                onNotifyFinished = ::applyNotifyFinished,
+                                notifySound = notifySound,
+                                onNotifySound = ::applyNotifySound,
                             )
                     }
 
@@ -199,6 +221,14 @@ class MainActivity : ComponentActivity() {
                     ) { Preparing() }
                 }
             }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
+            pendingSwitch = session
+            Notifications.clear(this, session)
         }
     }
 
@@ -245,6 +275,17 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Write the key and model, then reboot the engine so the next turn uses them. */
+    private fun applyNotifyFinished(on: Boolean) {
+        notifyFinished = on
+        prefs.edit().putBoolean(NOTIFY, on).apply()
+        if (on) Notifications.ensureChannels(this)
+    }
+
+    private fun applyNotifySound(on: Boolean) {
+        notifySound = on
+        prefs.edit().putBoolean(NOTIFY_SOUND, on).apply()
+    }
+
     private fun saveKey(
         key: String,
         model: String,
@@ -367,10 +408,13 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    private companion object {
+    companion object {
+        const val EXTRA_SESSION = "session"
         const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
         const val SPLASH_MS = 900L
         const val MAX_BUSY = 2
+        const val NOTIFY = "notify_finished"
+        const val NOTIFY_SOUND = "notify_sound"
         const val ENTER_TO_SEND = "enter_to_send"
     }
 }
