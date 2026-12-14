@@ -105,8 +105,18 @@ fun App(
         scope.launch { drawer.open() }
     }
 
+    val depth =
+        when {
+            openSkill != null -> 3
+            skillList -> 2
+            settings -> 1
+            else -> 0
+        }
+
     ModalNavigationDrawer(
         drawerState = drawer,
+        // Behind the screens: no edge swipe once you are inside settings.
+        gesturesEnabled = depth == 0,
         drawerContent = {
             ModalDrawerSheet {
                 Column(
@@ -149,8 +159,12 @@ fun App(
                         selected = false,
                         icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
                         onClick = {
-                            settings = true
-                            scope.launch { drawer.close() }
+                            // Close first, then switch: the pane must not be sliding while the
+                            // screen behind it fades.
+                            scope.launch {
+                                drawer.close()
+                                settings = true
+                            }
                         },
                         modifier = Modifier.padding(top = 8.dp),
                     )
