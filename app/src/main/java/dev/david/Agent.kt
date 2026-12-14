@@ -62,7 +62,7 @@ class Agent(
             SystemPrompt.TEXT,
             // put_it_back is a custom tool from the guard; an allowlist would hide it.
             "--tools",
-            "read,bash,edit,write,find,grep,ls,put_it_back,make_image,set_media_location",
+            "read,bash,edit,write,find,grep,ls,put_it_back,make_image,make_audio,set_media_location",
             "--agent-dir",
             File(root, "agent").path,
             "--session-dir",
