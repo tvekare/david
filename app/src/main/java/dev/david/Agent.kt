@@ -53,8 +53,9 @@ class Agent(
             // --append-system-prompt; that experiment is the point of M0.
             "--system-prompt",
             SystemPrompt.TEXT,
+            // put_it_back is a custom tool from the guard; an allowlist would hide it.
             "--tools",
-            "read,bash,edit,write,find,grep,ls",
+            "read,bash,edit,write,find,grep,ls,put_it_back",
             "--agent-dir",
             File(root, "agent").path,
             "--session-dir",
@@ -101,6 +102,7 @@ class Agent(
             put("OPENSSL_CONF", File(root, "usr/openssl.cnf").path)
             // The gate's only configuration: which folders the agent may touch.
             put("DAVID_ROOTS", roots.joinToString(":"))
+            put("DAVID_UNDO", File(root, "undo").path)
         }
         val p = pb.start()
         process = p

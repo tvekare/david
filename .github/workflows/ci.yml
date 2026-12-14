@@ -33,8 +33,8 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Gate tests
-        run: node --test tools/guard.test.js
+      - name: Gate and undo tests
+        run: node --test "tools/*.test.js"
 
       - name: Fetch the pinned runtime
         run: ./tools/fetch-runtime.sh
