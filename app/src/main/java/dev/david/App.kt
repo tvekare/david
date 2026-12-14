@@ -125,15 +125,6 @@ fun App(
                         .fillMaxHeight()
                         .padding(vertical = 8.dp, horizontal = 12.dp),
                 ) {
-                    NavigationDrawerItem(
-                        label = { Text("New chat") },
-                        selected = false,
-                        icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        onClick = {
-                            chat.newChat()
-                            scope.launch { drawer.close() }
-                        },
-                    )
                     Column(Modifier.weight(1f)) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             sessions.forEach { session ->
@@ -155,20 +146,32 @@ fun App(
                         }
                     }
 
-                    NavigationDrawerItem(
-                        label = { Text("Settings") },
-                        selected = false,
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                        onClick = {
-                            // Close first, then switch: the pane must not be sliding while the
-                            // screen behind it fades.
-                            scope.launch {
-                                drawer.close()
-                                settings = true
-                            }
-                        },
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
+                    HorizontalDivider()
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        NavigationDrawerItem(
+                            label = { Text("New chat") },
+                            selected = false,
+                            icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                            onClick = {
+                                chat.newChat()
+                                scope.launch { drawer.close() }
+                            },
+                            modifier = Modifier.weight(1f),
+                        )
+                        IconButton(
+                            onClick = {
+                                // Close first, then switch: the pane must not slide while the
+                                // screen behind it fades.
+                                scope.launch {
+                                    drawer.close()
+                                    settings = true
+                                }
+                            },
+                        ) { Icon(Icons.Filled.Settings, contentDescription = "Settings") }
+                    }
                 }
             }
         },
@@ -229,8 +232,8 @@ fun App(
             text = {
                 Text(
                     "A skill is instructions written by someone else, and david will follow " +
-                        "them — only add one you trust. Ask david for a job you keep repeating " +
-                        "and it writes the skill itself.",
+                        "them: only add one you trust. Ask david for a job you will want repeated, " +
+                        "and it writes the skill.",
                 )
             },
             confirmButton = {
