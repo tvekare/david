@@ -1,14 +1,13 @@
 # david
 
 A chat app that can actually do the thing you asked for, on the phone you are holding.
-Not a chat box that apologises and suggests you try a computer: the tooling is not
-arbitrarily restricted, so it can do most of what your phone can do. "Convert these to
-mp3", "unzip that", "rename these photos by date", "edit this .docx", "grab that video",
+Not a chat box that apologises and suggests you try a computer. No arbitrary
+restrictions. "Convert these to mp3", "unzip that", "rename these photos by date", "edit this .docx", "grab that video",
 "pull the tables out of this PDF", "merge these two PDFs", "strip the location data off
 these screenshots", "find the 200 MB of duplicates in my downloads" — requests, not
 wishes. Paste an API key, pick your folders, and talk to it; there is nothing else to set
 up. And at the top of what it can do: **generate images, video and audio** if your key is
-from OpenRouter, the one provider that serves all three.
+from OpenRouter.
 
 Long tasks don't lock you in. Leave one working through a folder of videos and start
 another chat for something else entirely — the first tells you when it lands, with a dot
