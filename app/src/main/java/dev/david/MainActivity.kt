@@ -50,12 +50,17 @@ class MainActivity : ComponentActivity() {
     private var bootedFor: String? = null
 
     private var step by mutableStateOf<Step>(Step.Loading)
+    private var sessions by mutableStateOf<List<Sessions.Item>>(emptyList())
+    private var enterToSend by mutableStateOf(true)
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
+
+    private val prefs by lazy { getSharedPreferences("david", MODE_PRIVATE) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
 
         setContent {
             val dark = isSystemInDarkTheme()
@@ -71,7 +76,13 @@ class MainActivity : ComponentActivity() {
                     Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
                     Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
                     Step.Loading -> Preparing()
-                    is Step.Ready -> ChatScreen(s.chat)
+                    is Step.Ready ->
+                        App(
+                            chat = s.chat,
+                            sessions = sessions,
+                            enterToSend = enterToSend,
+                            onEnterToSend = ::applyEnterToSend,
+                        )
                 }
             }
         }
@@ -99,7 +110,10 @@ class MainActivity : ComponentActivity() {
                 chosen = emptySet()
                 step = Step.Folders
             }
-            else -> load(roots)
+            else -> {
+                refreshSessions()
+                load(roots)
+            }
         }
     }
 
@@ -109,6 +123,18 @@ class MainActivity : ComponentActivity() {
      */
     private fun engineGone() {
         if (!isFinishing && !isDestroyed) bootedFor = null
+    }
+
+    private fun applyEnterToSend(send: Boolean) {
+        enterToSend = send
+        prefs.edit().putBoolean(ENTER_TO_SEND, send).apply()
+    }
+
+    private fun refreshSessions() {
+        lifecycleScope.launch {
+            sessions =
+                withContext(Dispatchers.IO) { Sessions.list(filesDir) }
+        }
     }
 
     private fun toggle(path: String) {
@@ -128,7 +154,15 @@ class MainActivity : ComponentActivity() {
             val outcome = withContext(Dispatchers.IO) { boot(roots) }
             step =
                 when (outcome) {
-                    is Outcome.Ready -> Step.Ready(Chat(outcome.agent, lifecycleScope) { engineGone() })
+                    is Outcome.Ready ->
+                        Step.Ready(
+                            Chat(
+                                agent = outcome.agent,
+                                scope = lifecycleScope,
+                                onEnd = { engineGone() },
+                                onSettled = { refreshSessions() },
+                            ),
+                        )
                     is Outcome.Problem -> Step.Ready(Chat.stub(outcome.text, lifecycleScope))
                 }
         }
@@ -173,5 +207,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
+        const val ENTER_TO_SEND = "enter_to_send"
     }
 }
