@@ -121,7 +121,7 @@ class Agent(
         }
         synchronized(this) {
             s.write(record.toString().toByteArray(Charsets.UTF_8))
-            s.write(LF)
+            s.write(LF.toInt())
             s.flush()
         }
     }
