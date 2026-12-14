@@ -53,7 +53,7 @@ android {
     // Fail loudly rather than ship an APK with no runtime inside.
     tasks.named("preBuild") {
         doFirst {
-            check(file("$rootDir/runtime/assets/pi/cli.js").isFile) {
+            check(file("$rootDir/runtime/assets/runtime.zip").isFile) {
                 "runtime/ is empty — run ./tools/fetch-runtime.sh"
             }
         }

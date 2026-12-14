@@ -23,7 +23,6 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -190,16 +190,13 @@ private fun BubbleRow(
         Modifier.fillMaxWidth(),
         horizontalAlignment = if (bubble.mine) Alignment.End else Alignment.Start,
     ) {
-        if (bubble.mine) {
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = MaterialTheme.shapes.large,
-            ) {
-                Text(bubble.text, Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-            }
-        } else {
-            Text(bubble.text, style = MaterialTheme.typography.bodyLarge)
-        }
+        // Both sides are plain text. The user's is coloured and right-aligned; nothing is
+        // boxed, so the transcript reads as one column of writing.
+        Text(
+            bubble.text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
+        )
 
         val id = bubble.confirmId
         if (bubble.answerable && id != null) {

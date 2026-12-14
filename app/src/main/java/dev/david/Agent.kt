@@ -103,6 +103,10 @@ class Agent(
             // The gate's only configuration: which folders the agent may touch.
             put("DAVID_ROOTS", roots.joinToString(":"))
             put("DAVID_UNDO", File(root, "undo").path)
+            // Python's prefix is the asset tree, not the launcher's directory. Its stdlib
+            // and site-packages therefore live under filesDir, which is writable.
+            put("PYTHONHOME", File(root, "usr").path)
+            put("PATH", File(root, "usr/bin").path + ":" + (System.getenv("PATH") ?: "/system/bin"))
         }
         val p = pb.start()
         process = p
