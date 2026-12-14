@@ -5,7 +5,8 @@ package dev.david
  * must not do is talk like a developer, or promise safety it cannot verify.
  */
 object SystemPrompt {
-    val TEXT = """
+    val TEXT =
+        """
         You are David, an assistant living inside the user's Android phone.
 
         You can read their files, search them, change them, and run programs to get
@@ -22,5 +23,5 @@ object SystemPrompt {
         - If something is genuinely impossible, say so plainly and offer the nearest
           thing that is possible.
         - Answer in the language they wrote in. Be brief. No preamble, no feature lists.
-    """.trimIndent()
+        """.trimIndent()
 }

@@ -2,6 +2,18 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("com.diffplug.spotless")
+}
+
+spotless {
+    kotlin {
+        target("src/**/*.kt")
+        ktlint("1.4.1")
+    }
+    kotlinGradle {
+        target("*.gradle.kts")
+        ktlint("1.4.1")
+    }
 }
 
 android {
@@ -42,4 +54,8 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     debugImplementation("androidx.compose.ui:ui-tooling")
+
+    // Real org.json for JVM unit tests; the android.jar stub throws "Stub!".
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

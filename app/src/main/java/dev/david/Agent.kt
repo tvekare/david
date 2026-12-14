@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import org.json.JSONObject
 import java.io.BufferedOutputStream
-import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.io.File
 
@@ -25,53 +24,56 @@ class Agent(
     private val apiKey: String,
     private val model: String,
 ) : Closeable {
-
-    sealed interface Event {
-        data class Delta(val text: String) : Event
-        data class Confirm(val id: String, val title: String, val message: String) : Event
-        data class Failed(val reason: String) : Event
-        data object Settled : Event
-    }
-
     // Exec'd from nativeLibraryDir, which is the only writable-adjacent path Android
     // still allows exec from on targetSdk 35. The filesDir fallback keeps the 28
     // variant working.
-    private val node = File(nativeLib, "libnode.so").takeIf { it.isFile }
-        ?: File(root, "usr/bin/node")
+    private val node =
+        File(nativeLib, "libnode.so").takeIf { it.isFile }
+            ?: File(root, "usr/bin/node")
     private val cli = File(root, "pi/cli.js")
     private val libs = File(root, "usr/lib")
     private val ca = File(root, "usr/ca.pem")
     private val home = File(root, "home")
     private val tmp = File(root, "tmp")
 
-    private val args = listOf(
-        node.path,
-        cli.path,
-        "--mode", "rpc",
-        "--provider", "openrouter",
-        "--model", model,
-        "--api-key", apiKey,
-        // Replace the coding-agent prompt outright. If tool use degrades, switch to
-        // --append-system-prompt; that experiment is the point of M0.
-        "--system-prompt", SystemPrompt.TEXT,
-        "--tools", "read,bash,edit,write,find,grep,ls",
-        "--agent-dir", File(root, "agent").path,
-        "--session-dir", File(root, "sessions").path,
-        "--no-extensions",   // until the approval extension exists
-        "--no-mcp",
-        "--no-skills",
-    )
+    private val args =
+        listOf(
+            node.path,
+            cli.path,
+            "--mode",
+            "rpc",
+            "--provider",
+            "openrouter",
+            "--model",
+            model,
+            "--api-key",
+            apiKey,
+            // Replace the coding-agent prompt outright. If tool use degrades, switch to
+            // --append-system-prompt; that experiment is the point of M0.
+            "--system-prompt",
+            SystemPrompt.TEXT,
+            "--tools",
+            "read,bash,edit,write,find,grep,ls",
+            "--agent-dir",
+            File(root, "agent").path,
+            "--session-dir",
+            File(root, "sessions").path,
+            "--no-extensions", // until the approval extension exists
+            "--no-mcp",
+            "--no-skills",
+        )
 
     private var process: Process? = null
     private var stdin: BufferedOutputStream? = null
     private var ids = 0
 
-    fun missingRuntime(): String? = when {
-        !node.isFile -> "node missing at ${node.path}"
-        !node.canExecute() -> "node present but not executable at ${node.path}"
-        !cli.isFile -> "pi bundle missing at ${cli.path}"
-        else -> null
-    }
+    fun missingRuntime(): String? =
+        when {
+            !node.isFile -> "node missing at ${node.path}"
+            !node.canExecute() -> "node present but not executable at ${node.path}"
+            !cli.isFile -> "pi bundle missing at ${cli.path}"
+            else -> null
+        }
 
     fun start() {
         check(process == null) { "already started" }
@@ -115,32 +117,30 @@ class Agent(
     }
 
     /** Reads until the process exits. Collect once, on IO. */
-    fun events(): Flow<Event> = flow {
-        val out = process?.inputStream ?: return@flow
-        val buf = ByteArray(8 * 1024)
-        val line = ByteArrayOutputStream(4 * 1024)
+    fun events(): Flow<Event> =
+        flow {
+            val out = process?.inputStream ?: return@flow
+            val buf = ByteArray(8 * 1024)
+            val framer = Framer()
 
-        while (true) {
-            val n = out.read(buf)
-            if (n < 0) break
-            for (i in 0 until n) {
-                if (buf[i] == LF) {
-                    val text = line.toString("UTF-8").removeSuffix("\r")
-                    line.reset()
-                    if (text.isNotBlank()) decode(text)?.let { emit(it) }
-                } else {
-                    line.write(buf[i].toInt())
+            while (true) {
+                val n = out.read(buf)
+                if (n < 0) break
+                for (record in framer.feed(buf, n)) {
+                    Protocol.decode(record)?.let { emit(it) }
                 }
             }
         }
-    }
 
     fun prompt(text: String) {
         ids += 1
         send(JSONObject().put("id", "p$ids").put("type", "prompt").put("message", text))
     }
 
-    fun answer(id: String, yes: Boolean) {
+    fun answer(
+        id: String,
+        yes: Boolean,
+    ) {
         send(JSONObject().put("type", "extension_ui_response").put("id", id).put("confirmed", yes))
     }
 
@@ -149,34 +149,15 @@ class Agent(
     }
 
     private fun send(record: JSONObject) {
-        val s = stdin ?: run {
-            val p = process ?: return
-            BufferedOutputStream(p.outputStream).also { stdin = it }
-        }
+        val s =
+            stdin ?: run {
+                val p = process ?: return
+                BufferedOutputStream(p.outputStream).also { stdin = it }
+            }
         synchronized(this) {
             s.write(record.toString().toByteArray(Charsets.UTF_8))
-            s.write(LF.toInt())
+            s.write('\n'.code)
             s.flush()
-        }
-    }
-
-    private fun decode(json: String): Event? {
-        val o = JSONObject(json)
-        return when (o.optString("type")) {
-            "message_update" -> {
-                val u = o.optJSONObject("assistantMessageEvent") ?: return null
-                if (u.optString("type") == "text_delta") Event.Delta(u.optString("delta")) else null
-            }
-            "agent_settled" -> Event.Settled
-            "extension_ui_request" ->
-                if (o.optString("method") == "confirm") {
-                    Event.Confirm(o.optString("id"), o.optString("title"), o.optString("message"))
-                } else {
-                    null // notify / select / input are not part of the minimal UI
-                }
-            "response" ->
-                if (o.optBoolean("success", true)) null else Event.Failed(o.optString("error"))
-            else -> null
         }
     }
 
@@ -190,6 +171,5 @@ class Agent(
 
     companion object {
         const val TAG = "david"
-        private const val LF = '\n'.code.toByte()
     }
 }
