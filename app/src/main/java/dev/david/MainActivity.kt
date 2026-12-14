@@ -104,12 +104,23 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    openSession = path
+                    pendingSwitch = null
                     agent?.close()
                     agent = null
+
+                    // Draw the conversation from disk immediately: an engine restart takes
+                    // a second, and there is no reason to make the user watch it.
+                    val opened = Chat(null, lifecycleScope, onSwitch = { p -> pendingSwitch = p })
+                    val previous = (step as? Step.Ready)?.chat
+                    previous?.let { opened.startFrom(it.bubbles.toList()) }
+                    opened.sessionKey = path
+                    opened.show(Sessions.history(File(path)))
+                    step = Step.Ready(opened)
+
+                    openSession = path
                     bootedFor = null
-                    advance()
-                    pendingSwitch = null
+                    val outcome = withContext(Dispatchers.IO) { boot(Roots.read(filesDir)) }
+                    if (outcome is Outcome.Ready) opened.attach(outcome.agent)
                 }
 
                 val startedAt = remember { SystemClock.elapsedRealtime() }
