@@ -62,7 +62,7 @@ class Agent(
             SystemPrompt.TEXT,
             // put_it_back is a custom tool from the guard; an allowlist would hide it.
             "--tools",
-            "read,bash,edit,write,find,grep,ls,put_it_back",
+            "read,bash,edit,write,find,grep,ls,put_it_back,make_image",
             "--agent-dir",
             File(root, "agent").path,
             "--session-dir",
@@ -73,6 +73,8 @@ class Agent(
             "--no-extensions",
             "-e",
             File(root, "ext/guard.js").path,
+            "-e",
+            File(root, "ext/media.js").path,
             "--no-mcp",
             // Skills live in filesDir and are the app's own; discovery elsewhere stays off.
             "--skill",
@@ -121,6 +123,8 @@ class Agent(
             put("OPENSSL_CONF", File(root, "usr/openssl.cnf").path)
             // The gate's only configuration: which folders the agent may touch.
             put("DAVID_ROOTS", roots.joinToString(":"))
+            // The media tools read this rather than scraping argv.
+            put("OPENROUTER_API_KEY", apiKey)
             put("DAVID_UNDO", File(root, "undo").path)
             // Python's prefix is the asset tree, not the launcher's directory. Its stdlib
             // and site-packages therefore live under filesDir, which is writable.
