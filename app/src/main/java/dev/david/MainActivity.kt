@@ -50,6 +50,7 @@ class MainActivity : ComponentActivity() {
     private sealed interface Outcome {
         data class Ready(
             val agent: Agent,
+            val session: String?,
         ) : Outcome
 
         data class Problem(
@@ -313,6 +314,19 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** The file pi just created for this engine, if it has appeared yet. */
+    private fun newestSessionSince(started: Long): String? {
+        repeat(20) {
+            val file =
+                File(filesDir, "sessions")
+                    .listFiles { f -> f.isFile && f.lastModified() >= started - 1_000 }
+                    ?.maxByOrNull { it.lastModified() }
+            if (file != null) return file.path
+            Thread.sleep(50)
+        }
+        return null
+    }
+
     private fun refreshSessions() {
         lifecycleScope.launch {
             sessions = withContext(Dispatchers.IO) { Sessions.list(filesDir) }
@@ -364,7 +378,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 // Register it, so the dot and reuse work for the chat you
                                 // start on too, not only for ones you switch to.
-                                val key = currentKey ?: openingSession ?: "current"
+                                val key = outcome.session ?: currentKey ?: "current"
                                 currentKey = key
                                 runners[key] = next
                             },
@@ -376,6 +390,7 @@ class MainActivity : ComponentActivity() {
 
     private fun boot(roots: List<String>): Outcome {
         val root = filesDir
+        val started = System.currentTimeMillis()
         Bootstrap(this, root, File(applicationInfo.nativeLibraryDir), runtimeStamp()).ensure()
 
         val optsFile = File(root, "opts.json")
@@ -390,10 +405,14 @@ class MainActivity : ComponentActivity() {
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a
+
+        // The engine writes a session file as it starts; knowing its path is what lets the
+        // drawer key a runner correctly and the transcript crossfade on identity.
+        val session = openingSession ?: newestSessionSince(started)
         // One-shot: leaving it set made every later reboot reopen the old conversation.
         openingSession = openSession
         openSession = null
-        return Outcome.Ready(a)
+        return Outcome.Ready(a, session)
     }
 
     /**
