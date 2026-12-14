@@ -104,7 +104,6 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    pendingSwitch = null
                     agent?.close()
                     agent = null
 
@@ -125,6 +124,10 @@ class MainActivity : ComponentActivity() {
 
                     val outcome = withContext(Dispatchers.IO) { boot(Roots.read(filesDir)) }
                     if (outcome is Outcome.Ready) opened.attach(outcome.agent)
+
+                    // Cleared last: clearing it earlier restarts this effect and cancels the
+                    // fade, which left the transcript at alpha 0 forever.
+                    pendingSwitch = null
                 }
 
                 val startedAt = remember { SystemClock.elapsedRealtime() }
