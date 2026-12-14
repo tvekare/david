@@ -99,9 +99,23 @@ export function check(toolName, input, roots) {
 		}
 
 		if (DESTRUCTIVE.test(String(input?.command ?? ""))) {
+			// Name the folder actually being touched, not whichever root happens to be
+			// first: "Change your files in Download?" while deleting from Movies is a lie
+			// of exactly the kind that gets a careless yes.
+			const touched = [...new Set(
+				absolutePathsIn(input?.command)
+					.filter((p) => inside(p, roots))
+					.map(containerName),
+			)];
+			const where =
+				touched.length === 1
+					? `in ${touched[0]}`
+					: touched.length > 1
+						? `in ${touched.slice(0, -1).join(", ")} and ${touched[touched.length - 1]}`
+						: "";
 			return {
 				confirm: {
-					title: `Change your files in ${containerName(roots[0] ?? "/")}?`,
+					title: `Change your files ${where}?`.replace("  ", " "),
 					message: "The next step can delete or overwrite things there. Only say yes if that's what you asked for.",
 				},
 			};

@@ -53,6 +53,24 @@ test("destruction asks first, and says so in words a person can act on", () => {
 	assert.match(d.confirm.title + " " + d.confirm.message, /can delete or overwrite/);
 });
 
+test("the question names the folder being touched, not the first granted one", () => {
+	const roots = ["/storage/emulated/0/Download", "/storage/emulated/0/Movies"];
+	const d = check("bash", { command: "rm /storage/emulated/0/Movies/WhatsApp/a.mp4" }, roots);
+	assert.match(d.confirm.title, /Movies/);
+	assert.doesNotMatch(d.confirm.title, /Download/);
+});
+
+test("two folders touched at once are both named", () => {
+	const roots = ["/storage/emulated/0/Download", "/storage/emulated/0/Movies"];
+	const d = check(
+		"bash",
+		{ command: "mv /storage/emulated/0/Movies/a /storage/emulated/0/Download/a" },
+		roots,
+	);
+	assert.match(d.confirm.title, /Movies/);
+	assert.match(d.confirm.title, /Download/);
+});
+
 test("non-destructive commands never prompt", () => {
 	assert.equal(check("bash", { command: "ls -la" }, ROOTS), undefined);
 });
