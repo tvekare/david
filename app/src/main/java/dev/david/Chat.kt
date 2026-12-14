@@ -44,13 +44,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -298,7 +297,6 @@ private fun BubbleRow(
             text = bubble.text,
             reveal = bubble.reveal,
             color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
-            durationMs = if (bubble.mine) 900 else 800,
         )
 
         val id = bubble.confirmId
@@ -315,61 +313,65 @@ private fun BubbleRow(
 }
 
 /**
- * Letters fade in where they will stay, a window at a time. Only the tail is given its
- * own span each frame — doing that per character for a whole message would rebuild
- * thousands of spans sixty times a second — and the unarrived remainder is laid out
- * invisible so nothing reflows as it appears.
+ * Letters fade in where they will stay.
+ *
+ * The clock is real time, not a character counter: each letter starts after its own
+ * small stagger and takes ~150 ms to reach full opacity, so the visible edge is a
+ * travelling gradient about a dozen letters wide rather than a hard cut.
+ *
+ * Only the fading window gets per-character spans. Before it, one span; after it, one
+ * transparent span holding the layout so nothing reflows as letters arrive.
  */
 @Composable
 private fun Revealing(
     text: String,
     reveal: Boolean,
     color: Color,
-    durationMs: Int = 700,
 ) {
-    // ~60fps: reveal the whole thing over duration, whatever its length.
-    val step =
-        remember(text.length, reveal) {
-            if (!reveal) 0f else (text.length.toFloat() / (durationMs / 16f)).coerceAtLeast(0.5f)
-        }
-    var shown by remember { mutableFloatStateOf(if (reveal) 0f else text.length.toFloat()) }
-    LaunchedEffect(text.length) {
-        if (!reveal) {
-            shown = text.length.toFloat()
-            return@LaunchedEffect
-        }
-        while (shown < text.length) {
-            shown = minOf(text.length.toFloat(), shown + step)
-            withFrameNanos { }
+    if (!reveal) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color)
+        return
+    }
+
+    var elapsed by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        val start = withFrameMillis { it }
+        while (true) {
+            elapsed = (withFrameMillis { it } - start).toInt()
+            if (elapsed > MAX_MS) break
         }
     }
 
     val body = color.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurface
     val annotated =
-        remember(shown, text, body) {
-            val visible = shown.toInt().coerceIn(0, text.length)
-            val edge = (visible - LETTERS).coerceAtLeast(0)
+        remember(elapsed, text, body) {
             buildAnnotatedString {
-                append(text.substring(0, edge))
-                for (i in edge until visible) {
-                    val alpha = (shown - i).coerceIn(0f, 1f)
+                val full = ((elapsed - FADE_MS) / STAGGER_MS).coerceIn(0, text.length)
+                append(text.substring(0, full))
+                for (i in full until text.length) {
+                    val alpha = ((elapsed - i * STAGGER_MS).toFloat() / FADE_MS).coerceIn(0f, 1f)
+                    if (alpha <= 0f) {
+                        withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
+                            append(text.substring(i))
+                        }
+                        return@buildAnnotatedString
+                    }
                     withStyle(SpanStyle(color = body.copy(alpha = body.alpha * alpha))) {
                         append(text[i])
-                    }
-                }
-                if (visible < text.length) {
-                    withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
-                        append(text.substring(visible))
                     }
                 }
             }
         }
 
-    Text(annotated, style = MaterialTheme.typography.bodyLarge)
+    Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body)
 }
 
-/** How many trailing letters are individually faded. */
-private const val LETTERS = 6
+/** Stagger between letters, and how long each takes to become fully opaque. */
+private const val STAGGER_MS = 9
+private const val FADE_MS = 160
+
+/** Nothing is still arriving after this; the animation loop then stops. */
+private const val MAX_MS = 8000
 
 /** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
 @Composable
