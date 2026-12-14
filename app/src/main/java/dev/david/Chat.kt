@@ -2,7 +2,6 @@ package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -55,8 +53,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -99,6 +95,9 @@ class Chat(
         initialReveal: Boolean = true,
     ) {
         val id: Long = nextId++
+
+        /** Wall-clock birth, so a reveal resumes rather than replaying after recomposition. */
+        val createdAt: Long = System.currentTimeMillis()
 
         /** Cleared when the screen is re-entered, so nothing retypes itself. */
         var reveal by mutableStateOf(initialReveal)
@@ -336,7 +335,7 @@ private fun Transcript(
     LaunchedEffect(chat.outgoing) {
         if (chat.outgoing != null) {
             mix.snapTo(0f)
-            mix.animateTo(1f, tween(260))
+            mix.animateTo(1f, tween(420))
             chat.endSwap()
         } else {
             mix.snapTo(1f)
@@ -396,6 +395,7 @@ private fun BubbleRow(
             text = bubble.text,
             reveal = bubble.reveal,
             color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            createdAt = bubble.createdAt,
             modifier = if (bubble.mine) Modifier.fillMaxWidth(0.85f) else Modifier,
             align = if (bubble.mine) TextAlign.End else null,
         )
@@ -428,6 +428,7 @@ private fun Revealing(
     text: String,
     reveal: Boolean,
     color: Color,
+    createdAt: Long,
     modifier: Modifier = Modifier,
     align: TextAlign? = null,
 ) {
@@ -436,23 +437,28 @@ private fun Revealing(
         return
     }
 
-    var elapsed by remember { mutableIntStateOf(0) }
+    var now by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
-        val start = withFrameMillis { it }
         while (true) {
-            elapsed = (withFrameMillis { it } - start).toInt()
-            if (elapsed > MAX_MS) break
+            now = System.currentTimeMillis().toInt()
+            withFrameMillis { }
         }
     }
+    // Measured from the bubble's birth, not from this composition: a rebuild mid-reveal
+    // then resumes, and anything older than the animation is simply finished.
+    // `now` ticks every frame so this recomposes; the elapsed value comes from the
+    // bubble itself, which is what makes a rebuild resume instead of replay.
+    val elapsed = (now.toLong() - createdAt).coerceAtLeast(0L)
 
     val body = color.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurface
     val annotated =
         remember(elapsed, text, body) {
             buildAnnotatedString {
-                val full = ((elapsed - Reveal.FADE_MS) / Reveal.stagger(text.length)).coerceIn(0, text.length)
+                val stagger = Reveal.stagger(text.length)
+                val full = ((elapsed - Reveal.FADE_MS) / stagger).toInt().coerceIn(0, text.length)
                 append(text.substring(0, full))
                 for (i in full until text.length) {
-                    val alpha = ((elapsed - i * Reveal.stagger(text.length)).toFloat() / Reveal.FADE_MS).coerceIn(0f, 1f)
+                    val alpha = ((elapsed - i * stagger).toFloat() / Reveal.FADE_MS).coerceIn(0f, 1f)
                     if (alpha <= 0f) {
                         withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
                             append(text.substring(i))
@@ -545,39 +551,6 @@ private fun Composer(
         // each one out on the beat the transcript fades it in. Nothing shifts sideways.
         val ghost = chat.ghost
 
-        // Animate only the shrink. Growing while typing clips the first line, and
-        // growth is expected to be immediate anyway.
-        // Height is pinned only while a message is departing. Growth while typing stays
-        // unconstrained (animating it clips the first line), and the shrink runs from the
-        // height the field had just before the departure to its empty height.
-        var shrinking by remember { mutableStateOf(false) }
-        var lastNatural by remember { mutableStateOf(FIELD_HEIGHT) }
-        var emptyHeight by remember { mutableStateOf(FIELD_HEIGHT) }
-        LaunchedEffect(ghost) {
-            if (ghost != null) {
-                shrinking = true
-            } else if (shrinking) {
-                delay(300)
-                shrinking = false
-            }
-        }
-        val density = LocalDensity.current
-        val pinned = ghost != null || shrinking
-        val target = if (ghost != null) lastNatural else emptyHeight
-        val fieldHeight = remember { Animatable(FIELD_HEIGHT.value) }
-        // Snap when pinning, animate only the release: animating on pin was the spurious
-        // extra shrink, since the value started at FIELD_HEIGHT and eased up to the pin.
-        LaunchedEffect(ghost, shrinking) {
-            when {
-                ghost != null -> fieldHeight.snapTo(lastNatural.value)
-                shrinking ->
-                    fieldHeight.animateTo(
-                        targetValue = emptyHeight.value,
-                        animationSpec = tween(280, easing = FastOutSlowInEasing),
-                    )
-            }
-        }
-
         val keyboard = LocalSoftwareKeyboardController.current
 
         OutlinedTextField(
@@ -596,21 +569,7 @@ private fun Composer(
             modifier =
                 Modifier
                     .weight(1f)
-                    .then(
-                        if (pinned) {
-                            Modifier.height(
-                                if (ghost != null) lastNatural else fieldHeight.value.dp,
-                            )
-                        } else {
-                            Modifier
-                                .heightIn(min = FIELD_HEIGHT)
-                                .onSizeChanged { size ->
-                                    val measured = with(density) { size.height.toDp() }
-                                    lastNatural = measured
-                                    if (chat.draft.isBlank() && ghost == null) emptyHeight = measured
-                                }
-                        },
-                    ),
+                    .heightIn(min = FIELD_HEIGHT),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
