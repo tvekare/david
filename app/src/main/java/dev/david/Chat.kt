@@ -2,6 +2,7 @@ package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -136,6 +137,7 @@ class Chat(
     private fun startDeparture(text: String) {
         ghost = text
         ghostElapsed = 0
+        gated = StringBuilder()
         scope.launch {
             // No frame clock out here (that is what crashed): wall clock and a frame-ish
             // delay is all this needs.
@@ -148,6 +150,19 @@ class Chat(
                 delay(16)
             }
             ghost = null
+
+            // The send animation is over; only now may the answer start appearing.
+            val arrived = gated ?: return@launch
+            gated = null
+            if (arrived.isNotEmpty()) {
+                current = Bubble(mine = false, arrived.toString()).also { bubbles += it }
+            }
+            if (settlePending) {
+                settlePending = false
+                current = null
+                markBusy(false)
+                onSettled()
+            }
         }
     }
 
@@ -189,6 +204,10 @@ class Chat(
     var ghost by mutableStateOf<String?>(null)
     var ghostElapsed by mutableIntStateOf(0)
 
+    /** Reply text that has arrived but must wait for the send animation to finish. */
+    private var gated: StringBuilder? = null
+    private var settlePending = false
+
     fun send() {
         val a = agent ?: return
         val text = draft.trim()
@@ -212,6 +231,13 @@ class Chat(
     private fun on(e: Event) {
         when (e) {
             is Event.Delta -> {
+                // Held back while the message is still leaving the field.
+                val held = gated
+                if (held != null) {
+                    held.append(e.text)
+                    return
+                }
+
                 val b =
                     current ?: Bubble(mine = false, "").also {
                         current = it
@@ -220,6 +246,10 @@ class Chat(
                 b.text += e.text
             }
             Event.Settled -> {
+                if (gated != null) {
+                    settlePending = true
+                    return
+                }
                 current = null
                 markBusy(false)
                 onSettled()
@@ -485,7 +515,8 @@ private fun Composer(
             modifier =
                 Modifier
                     .weight(1f)
-                    .heightIn(min = FIELD_HEIGHT),
+                    .heightIn(min = FIELD_HEIGHT)
+                    .animateContentSize(),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
