@@ -67,6 +67,10 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var openSession: String? = null
+
+    /** One runner per conversation, kept alive while it is working. */
+    private val runners = mutableMapOf<String, Chat>()
+    private var currentKey: String? = null
     private var openingSession: String? = null
     private var pendingSwitch by mutableStateOf<String?>(null)
 
@@ -104,20 +108,45 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    agent?.close()
-                    agent = null
-
-                    // Fade the transcript out, swap it, fade the new one in from nothing. Two
-                    // short phases rather than an overlapping dissolve, which staggered when
-                    // the two transcripts had different heights.
+                    // Fade the transcript out, swap it, fade the new one in from nothing.
                     fade.animateTo(0f, tween(120))
-                    val opened = Chat(null, lifecycleScope, onSwitch = { p -> pendingSwitch = p })
-                    val previous = (step as? Step.Ready)?.chat
-                    previous?.let { opened.startFrom(it.bubbles.toList()) }
+
+                    // A runner that is already alive is reused. Switching back to a chat
+                    // that is still working must never restart its engine.
+                    val alive = runners[path]
+                    if (alive != null) {
+                        currentKey = path
+                        step = Step.Ready(alive)
+                        fade.animateTo(1f, tween(170))
+                        pendingSwitch = null
+                        return@LaunchedEffect
+                    }
+
+                    val opened =
+                        Chat(
+                            agent = null,
+                            scope = lifecycleScope,
+                            onSwitch = { p -> pendingSwitch = p },
+                            onEnd = { engineGone() },
+                            onSettled = { refreshSessions() },
+                            onBusy = { working ->
+                                if (working) {
+                                    DavidService.start(this@MainActivity)
+                                } else if (runners.values.none { it.busy }) {
+                                    DavidService.stop(this@MainActivity)
+                                }
+                            },
+                        )
+                    (step as? Step.Ready)?.chat?.let { previous ->
+                        opened.startFrom(previous.bubbles.toList())
+                    }
                     opened.sessionKey = path
                     opened.show(Sessions.history(File(path)))
                     step = Step.Ready(opened)
 
+                    runners[path] = opened
+                    currentKey = path
+                    enforceCap(keep = path)
                     openSession = path
                     bootedFor = null
                     fade.animateTo(1f, tween(170))
@@ -232,6 +261,16 @@ class MainActivity : ComponentActivity() {
         advance()
     }
 
+    /** At most two engines thinking at once; idle ones give up their process first. */
+    private fun enforceCap(keep: String) {
+        val busy = runners.filterValues { it.busy }
+        if (busy.size <= MAX_BUSY) return
+        val victims = busy.filterKeys { it != keep }.keys.toList()
+        for (key in victims.take(busy.size - MAX_BUSY)) {
+            runners[key]?.shutdown()
+        }
+    }
+
     private fun refreshSessions() {
         lifecycleScope.launch {
             sessions = withContext(Dispatchers.IO) { Sessions.list(filesDir) }
@@ -331,6 +370,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
         const val SPLASH_MS = 900L
+        const val MAX_BUSY = 2
         const val ENTER_TO_SEND = "enter_to_send"
     }
 }
