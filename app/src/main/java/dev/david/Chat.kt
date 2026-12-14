@@ -85,6 +85,7 @@ class Chat(
     private val onEnd: () -> Unit = {},
     private val onSettled: () -> Unit = {},
     private val onBusy: (Boolean) -> Unit = {},
+    private val onSwitch: (String) -> Unit = {},
 ) {
     private fun markBusy(value: Boolean) {
         if (busy == value) return
@@ -188,34 +189,14 @@ class Chat(
         agent?.newSession()
     }
 
-    /** Switch the engine to another session, then rebuild the transcript from it. */
-    fun open(path: String) {
-        val a = agent ?: return
-        scope.launch {
-            val turns =
-                withContext(Dispatchers.IO) {
-                    val response = a.switchSession(path)
-                    if (!response.optBoolean("success", true)) {
-                        android.util.Log.w(
-                            "david",
-                            "switch failed: " + response.optString("error"),
-                        )
-                        return@withContext null
-                    }
-                    runCatching { a.history() }.getOrElse { emptyList() }
-                }
-            withContext(Dispatchers.Main) {
-                if (turns == null) {
-                    // Say so instead of silently clearing the screen.
-                    bubbles += Bubble(mine = false, "I couldn't open that chat.")
-                    return@withContext
-                }
-                bubbles.clear()
-                current = null
-                markBusy(false)
-                turns.forEach { bubbles += Bubble(mine = !it.user, it.text, initialReveal = false) }
-            }
-        }
+    /** Reopening is the host's job: it restarts the engine on that file. */
+    fun open(path: String) = onSwitch(path)
+
+    /** Show an existing conversation, drawn from its file rather than the engine. */
+    fun show(turns: List<Sessions.Turn>) {
+        bubbles.clear()
+        current = null
+        turns.forEach { bubbles += Bubble(mine = it.user, it.text, initialReveal = false) }
     }
 
     /** The text leaving the field, and how far its departure has got. */

@@ -39,6 +39,30 @@ object Sessions {
         return found
     }
 
+    data class Turn(
+        val user: Boolean,
+        val text: String,
+    )
+
+    /** The conversation as the app should draw it, straight from the JSONL. */
+    fun history(file: File): List<Turn> {
+        val out = ArrayList<Turn>()
+        runCatching {
+            file.useLines { lines ->
+                for (line in lines) {
+                    val o = runCatching { JSONObject(line) }.getOrNull() ?: continue
+                    if (o.optString("type") != "message") continue
+                    val message = o.optJSONObject("message") ?: continue
+                    val role = message.optString("role")
+                    if (role != "user" && role != "assistant") continue
+                    val text = textOf(message).trim()
+                    if (text.isNotEmpty()) out += Turn(role == "user", text)
+                }
+            }
+        }
+        return out
+    }
+
     /**
      * Content arrives three ways in practice: a plain string, an array of blocks, or a
      * string that *contains* the serialized block array. That last one is what pi writes

@@ -26,6 +26,7 @@ class Agent(
     private val apiKey: String,
     private val model: String,
     private val roots: List<String>,
+    private val session: String? = null,
 ) : Closeable {
     // Exec'd from nativeLibraryDir, which is the only writable-adjacent path Android
     // still allows exec from on targetSdk 35. The filesDir fallback keeps the 28
@@ -38,6 +39,10 @@ class Agent(
     private val ca = File(root, "usr/ca.pem")
     private val home = File(root, "home")
     private val tmp = File(root, "tmp")
+
+    /** Reopening a conversation is a fresh process pointed at its file, not a command:
+     * switch_session never answers on this engine. */
+    private val sessionArgs = if (session != null) listOf("--session", session) else emptyList()
 
     private val args =
         listOf(
@@ -62,6 +67,7 @@ class Agent(
             File(root, "agent").path,
             "--session-dir",
             File(root, "sessions").path,
+            *sessionArgs.toTypedArray(),
             // Discovery off, so a stray extension in the user's ~/.pi cannot load (and
             // cannot fail for want of jiti); ours is passed explicitly.
             "--no-extensions",
@@ -149,12 +155,18 @@ class Agent(
             val buf = ByteArray(8 * 1024)
             val framer = Framer()
 
-            while (true) {
-                val n = out.read(buf)
-                if (n < 0) break
-                for (record in framer.feed(buf, n)) {
-                    Protocol.decode(record)?.let { emit(it) }
+            // A switch destroys this process while the reader is blocked in read(), which
+            // throws InterruptedIOException. That is a normal end, not a failure.
+            try {
+                while (true) {
+                    val n = out.read(buf)
+                    if (n < 0) break
+                    for (record in framer.feed(buf, n)) {
+                        Protocol.decode(record)?.let { emit(it) }
+                    }
                 }
+            } catch (e: Exception) {
+                Log.i(TAG, "reader ended: ${e.javaClass.simpleName}")
             }
         }
 

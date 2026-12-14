@@ -1,50 +1,60 @@
 # david
 
-A chat app on the phone that can actually touch the phone. This repo is the **M0 spike**:
-prove that pi runs as an RPC subprocess on device and that tokens stream into Compose.
+A chat app that can actually do the thing you asked for, on the phone you are holding.
+Not a chat box that apologises and suggests you try a computer: it has a real shell, a
+real Python, and real access to the folders you grant it, so "convert these to mp3",
+"unzip that", "rename these photos by date", "edit this .docx", "grab that video",
+"pull the tables out of this PDF" are requests rather than wishes. Paste an API key, pick
+your folders, and talk to it — there is nothing else to set up. And at the top of what it
+can do: **generate images, video and audio** if your key is from OpenRouter, which is
+the one provider that serves all three.
 
-There is no harness rewrite. pi *is* the engine:
+Two rules shape everything else. It can only touch the folders you tick, and anything it
+is about to destroy is copied first so "put it back" means what it says. The transcript
+stays quiet — no tool chips, no command lines, no progress bars — because you asked for
+an assistant, not a terminal with rounded corners. Long jobs keep running while you use
+the app, and if the phone kills one, it resumes from where it stopped rather than making
+you start again.
 
-```
-pi --mode rpc  ←  JSONL over stdin/stdout  ←  Kotlin client  ←  Compose M3
-```
+## How it works
 
-See [PROTOCOL.md](PROTOCOL.md) — the records we use, the ones we drop, and what was
-verified by experiment rather than read off the docs.
+The engine is [pi](https://github.com/earendil-works/pi), unmodified, running as an RPC
+subprocess: JSONL on stdin/stdout. There is no forked agent loop. The app is a client,
+plus the two things a client must own:
 
-## What is deliberately not here
+- **The gate** (`tools/guard.js`, loaded as a pi extension). Blocks paths outside the
+  granted folders, asks before anything destructive, and snapshots what it touched so
+  `put_it_back` can undo it. Policy, not a sandbox — the shell runs as the same uid — so
+  the gate is paired with undo rather than trusted alone.
+- **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token
+  counts are dropped in `Protocol.decode`, so the plumbing cannot leak into the
+  conversation even by accident.
 
-No DI, no multi-module graph, no settings screen, no tool chips, no activity log, no
-progress bars. One module, one screen: transcript, one input, three dots while thinking.
-Anything the user should not see is discarded in `Agent.decode`.
+## Packaging
 
-## How the runtime is packaged
-
-Everything is frozen at build time — no `apt`, no downloads, no self-updater.
+Everything is frozen at build time; the repo holds no binaries.
 
 | piece | lives in | why |
 |---|---|---|
-| `node` | `jniLibs/arm64-v8a/libnode.so` | `nativeLibraryDir` is the only place exec is still allowed |
-| node's shared libs | `assets/usr/lib/` | loaded via `LD_LIBRARY_PATH` — that is `dlopen`, not `execve` |
-| pi's bundle | `assets/pi/` | read by node; includes `package.json` with `"type":"module"` |
-| CA roots | `assets/usr/ca.pem` | node TLS in a sandbox with no system certs |
+| `node`, python's launcher | `jniLibs` | `nativeLibraryDir` is the only place exec is allowed on targetSdk 35 |
+| pi's bundle, the interpreter, stdlib, ca roots | `runtime.zip` asset | data: read and `dlopen`ed, never executed |
+| everything else | files | `tools/fetch-runtime.sh` fetches it, pinned by sha256 |
 
-`Bootstrap` copies the assets into `filesDir` on first launch (and after each app update),
-off the main thread. That is why `targetSdk = 35` works: nothing is executed from a
-writable directory.
-
-If `libnode.so` cannot be executed from `nativeLibraryDir` on some device, the fallback
-is `targetSdk = 28` with node pushed into `filesDir` — one build flag and one path, which
-is why `Agent` checks both locations.
+`./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into
+`runtime/`, which is gitignored. The app unpacks one zip on first launch (and after each
+update) into `filesDir`, and symlinks `usr/bin/{node,python3}` back into `jniLibs`, which
+is why exec-through-symlink works where a copied binary would not.
 
 ## Run it
 
 ```bash
+./tools/fetch-runtime.sh
 ./gradlew :app:assembleDebug
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Credentials — the one thing not baked in:
+Then grant All-files access, pick folders, and put a key in place (there is no key entry
+screen yet):
 
 ```bash
 cat > opts.json <<'JSON'
@@ -54,23 +64,13 @@ adb shell run-as dev.david mkdir -p files
 adb exec-out run-as dev.david sh -c 'cat > files/opts.json' < opts.json
 ```
 
-Then launch and ask something that needs a file.
+Same check locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
+:app:lintDebug :app:assembleDebug`, plus `node --test "tools/*.test.js"`.
 
-## Verified, and not
+## Known gaps
 
-Verified here: the bundle's module resolution, chunk completeness, the exact argv the app
-passes, the persona prompt, streaming, and `agent_settled` — by running the same assets
-under a Linux node against a real model. Also verified inside the APK: `targetSdk 35`,
-`extractNativeLibs=true`, `libnode.so` byte-identical to Termux's, all libs and assets
-present, and a valid debug signature.
-
-Not verified: this app has never been launched. `execve` of `libnode.so` from
-`nativeLibraryDir`, the asset copy on a real device, and Material You rendering are all
-device-side unknowns.
-
-## Next, in order
-
-1. Tighten the persona prompt — it currently offers "reminders" it cannot do.
-2. The approval extension: `tool_call` → `confirm` for paths outside granted roots.
-3. SAF roots + `git init` for undo.
-4. Python, busybox and ffmpeg as a second assets bundle.
+Switching conversations restarts the engine on that session's file and draws the
+transcript from the JSONL, because `switch_session` never answers on this engine. Parallel
+chats (a runner per conversation, dots in the drawer, notifications when a background
+answer lands) are designed but not built. Media generation needs the OpenRouter-only
+tools wired into the guard's allowlist. See [LATER.md](LATER.md).

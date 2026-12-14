@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
     private var sessions by mutableStateOf<List<Sessions.Item>>(emptyList())
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
+    private var openSession: String? = null
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
 
@@ -193,7 +194,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun load(roots: List<String>) {
-        step = Step.Loading
+        // Never blank the screen to re-boot: keep whatever is showing until the new
+        // runner is ready, then swap.
+        if (step !is Step.Ready) step = Step.Loading
         lifecycleScope.launch {
             val outcome = withContext(Dispatchers.IO) { boot(roots) }
             step =
@@ -205,10 +208,26 @@ class MainActivity : ComponentActivity() {
                                 scope = lifecycleScope,
                                 onEnd = { engineGone() },
                                 onSettled = { refreshSessions() },
+                                onSwitch = { path ->
+                                    openSession = path
+                                    agent?.close()
+                                    agent = null
+                                    bootedFor = null
+                                    advance()
+                                },
                                 onBusy = { working ->
                                     if (working) DavidService.start(this@MainActivity) else DavidService.stop(this@MainActivity)
                                 },
-                            ),
+                            ).also {
+                                openSession?.let { path ->
+                                    it.sessionKey = path
+                                    val turns =
+                                        runCatching {
+                                            Sessions.history(File(path))
+                                        }.getOrElse { emptyList() }
+                                    it.show(turns)
+                                }
+                            },
                         )
                     is Outcome.Problem -> Step.Ready(Chat.stub(outcome.text, lifecycleScope))
                 }
@@ -227,7 +246,7 @@ class MainActivity : ComponentActivity() {
         val model = opts.optString("model")
         if (apiKey.isBlank() || model.isBlank()) return Outcome.Problem(NO_OPTS)
 
-        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots)
+        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, openSession)
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a
