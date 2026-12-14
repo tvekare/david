@@ -1,7 +1,6 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -192,11 +191,20 @@ class Chat(
     /** Reopening is the host's job: it restarts the engine on that file. */
     fun open(path: String) = onSwitch(path)
 
-    /** Show an existing conversation, drawn from its file rather than the engine. */
+    /** Transcript being replaced; drawn at falling opacity while the new one rises. */
+    var outgoing by mutableStateOf<List<Bubble>?>(null)
+        private set
+
     fun show(turns: List<Sessions.Turn>) {
+        val previous = bubbles.toList()
         bubbles.clear()
         current = null
         turns.forEach { bubbles += Bubble(mine = it.user, it.text, initialReveal = false) }
+        if (previous.isNotEmpty()) outgoing = previous
+    }
+
+    fun endSwap() {
+        outgoing = null
     }
 
     /** The text leaving the field, and how far its departure has got. */
@@ -291,6 +299,7 @@ fun ChatScreen(
     chat: Chat,
     enterToSend: Boolean,
     onMenu: () -> Unit,
+    alpha: Float = 1f,
 ) {
     Scaffold { inset ->
         Column(
@@ -299,14 +308,13 @@ fun ChatScreen(
                 .padding(inset)
                 .imePadding(),
         ) {
-            Crossfade(
-                targetState = chat.sessionKey,
-                animationSpec = tween(220),
-                label = "transcript",
-                modifier = Modifier.weight(1f),
-            ) { key ->
-                Transcript(chat, key)
-            }
+            // Only the transcript fades: the composer is furniture and should stay put.
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .alpha(alpha),
+            ) { Transcript(chat, chat.sessionKey) }
             Composer(chat, enterToSend, onMenu)
         }
     }
@@ -317,15 +325,40 @@ private fun Transcript(
     chat: Chat,
     sessionKey: String,
 ) {
+    // Cross-fade of whole transcripts on a switch: the outgoing one is kept on screen and
+    // dimmed while the incoming one rises, so there is never a blank moment.
+    val mix = remember { Animatable(0f) }
+    LaunchedEffect(chat.outgoing) {
+        if (chat.outgoing != null) {
+            mix.snapTo(0f)
+            mix.animateTo(1f, tween(260))
+            chat.endSwap()
+        } else {
+            mix.snapTo(1f)
+        }
+    }
+
+    Box(Modifier.fillMaxWidth()) {
+        chat.outgoing?.let { old -> BubbleList(chat, old, Modifier.alpha(1f - mix.value)) }
+        BubbleList(chat, chat.bubbles, Modifier.alpha(if (chat.outgoing != null) mix.value else 1f))
+    }
+}
+
+@Composable
+private fun BubbleList(
+    chat: Chat,
+    items: List<Chat.Bubble>,
+    modifier: Modifier = Modifier,
+) {
     val list = rememberLazyListState()
 
     LazyColumn(
         state = list,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        items(chat.bubbles, key = { it.id }) { bubble ->
+        items(items, key = { it.id }) { bubble ->
             BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
         }
         item {
@@ -337,11 +370,7 @@ private fun Transcript(
         }
     }
 
-    // Entering the chat (including on return from settings) completes anything already
-    // on screen: the transition fades the whole transcript, letters do not replay.
-    LaunchedEffect(sessionKey) { chat.settleExisting() }
-
-    LaunchedEffect(sessionKey, chat.bubbles.size, chat.bubbles.lastOrNull()?.text, chat.busy) {
+    LaunchedEffect(items.size, items.lastOrNull()?.text, chat.busy) {
         val n = list.layoutInfo.totalItemsCount
         if (n > 0) list.animateScrollToItem(n - 1)
     }

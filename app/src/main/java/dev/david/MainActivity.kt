@@ -7,7 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -67,6 +67,11 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var openSession: String? = null
+    private var pendingSwitch by mutableStateOf<String?>(null)
+
+    /** Drives the transcript fade for a switch; owned by the activity so the host can
+     * fade out before rebooting and the composition can fade in after. */
+    private val fade = Animatable(1f)
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
 
@@ -91,7 +96,23 @@ class MainActivity : ComponentActivity() {
                 // a crossfade between them showed a flash of nothing in between.
                 // Keep the splash up long enough to be seen: unpacking from cache takes
                 // milliseconds, and a blink reads as a glitch.
+                LaunchedEffect(step) {
+                    if (step is Step.Ready) fade.animateTo(1f, tween(240))
+                }
+
                 var splash by remember { mutableStateOf(true) }
+                // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
+                LaunchedEffect(pendingSwitch) {
+                    val path = pendingSwitch ?: return@LaunchedEffect
+                    fade.animateTo(0f, tween(160))
+                    openSession = path
+                    agent?.close()
+                    agent = null
+                    bootedFor = null
+                    advance()
+                    pendingSwitch = null
+                }
+
                 val startedAt = remember { SystemClock.elapsedRealtime() }
                 LaunchedEffect(step) {
                     if (step is Step.Ready) {
@@ -113,24 +134,15 @@ class MainActivity : ComponentActivity() {
                         Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
                         Step.Loading -> Unit
                         is Step.Ready ->
-                            // Keyed on the chat itself: the outgoing composition keeps its own
-                            // transcript, so switching fades the old text out while the new
-                            // text fades in, all at once.
-                            Crossfade(
-                                targetState = current,
-                                animationSpec = tween(260),
-                                label = "chat",
-                            ) { ready ->
-                                App(
-                                    chat = (ready as Step.Ready).chat,
-                                    sessions = sessions,
-                                    skills = skills,
-                                    root = filesDir,
-                                    enterToSend = enterToSend,
-                                    onEnterToSend = ::applyEnterToSend,
-                                    onSkillsChanged = ::refreshSessions,
-                                )
-                            }
+                            App(
+                                chat = current.chat,
+                                sessions = sessions,
+                                skills = skills,
+                                root = filesDir,
+                                enterToSend = enterToSend,
+                                onEnterToSend = ::applyEnterToSend,
+                                onSkillsChanged = ::refreshSessions,
+                            )
                     }
 
                     AnimatedVisibility(
@@ -218,13 +230,8 @@ class MainActivity : ComponentActivity() {
                                 scope = lifecycleScope,
                                 onEnd = { engineGone() },
                                 onSettled = { refreshSessions() },
-                                onSwitch = { path ->
-                                    openSession = path
-                                    agent?.close()
-                                    agent = null
-                                    bootedFor = null
-                                    advance()
-                                },
+                                // Only asks; the fade+reboot happens where a frame clock exists.
+                                onSwitch = { path -> pendingSwitch = path },
                                 onBusy = { working ->
                                     if (working) DavidService.start(this@MainActivity) else DavidService.stop(this@MainActivity)
                                 },
