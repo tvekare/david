@@ -3,6 +3,7 @@ package dev.david
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -90,9 +91,12 @@ class Chat(
         val mine: Boolean,
         initial: String,
         val confirmId: String? = null,
-        val reveal: Boolean = true,
+        initialReveal: Boolean = true,
     ) {
         val id: Long = nextId++
+
+        /** Cleared when the screen is re-entered, so nothing retypes itself. */
+        var reveal by mutableStateOf(initialReveal)
 
         var text by mutableStateOf(initial)
         var answerable by mutableStateOf(confirmId != null)
@@ -166,6 +170,11 @@ class Chat(
         }
     }
 
+    /** Existing messages are done arriving; only new ones animate. */
+    fun settleExisting() {
+        bubbles.forEach { it.reveal = false }
+    }
+
     fun newChat() {
         sessionKey = "new-${System.nanoTime()}"
         bubbles.clear()
@@ -195,7 +204,7 @@ class Chat(
                 bubbles.clear()
                 current = null
                 markBusy(false)
-                turns.forEach { bubbles += Bubble(mine = !it.user, it.text, reveal = false) }
+                turns.forEach { bubbles += Bubble(mine = !it.user, it.text, initialReveal = false) }
             }
         }
     }
@@ -333,6 +342,10 @@ private fun Transcript(
             ) { Thinking() }
         }
     }
+
+    // Entering the chat (including on return from settings) completes anything already
+    // on screen: the transition fades the whole transcript, letters do not replay.
+    LaunchedEffect(sessionKey) { chat.settleExisting() }
 
     LaunchedEffect(sessionKey, chat.bubbles.size, chat.bubbles.lastOrNull()?.text, chat.busy) {
         val n = list.layoutInfo.totalItemsCount
@@ -485,7 +498,7 @@ private fun Composer(
         Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp),
-        verticalAlignment = Alignment.Bottom,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         FilledTonalIconButton(
             onClick = onMenu,
@@ -516,7 +529,11 @@ private fun Composer(
                 Modifier
                     .weight(1f)
                     .heightIn(min = FIELD_HEIGHT)
-                    .animateContentSize(alignment = Alignment.BottomStart),
+                    // Explicit and slower than the default spring, which read as instant.
+                    .animateContentSize(
+                        animationSpec = tween(280, easing = FastOutSlowInEasing),
+                        alignment = Alignment.BottomStart,
+                    ),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
