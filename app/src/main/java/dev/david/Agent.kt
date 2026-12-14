@@ -62,7 +62,7 @@ class Agent(
             SystemPrompt.TEXT,
             // put_it_back is a custom tool from the guard; an allowlist would hide it.
             "--tools",
-            "read,bash,edit,write,find,grep,ls,put_it_back,make_image",
+            "read,bash,edit,write,find,grep,ls,put_it_back,make_image,set_media_location",
             "--agent-dir",
             File(root, "agent").path,
             "--session-dir",
@@ -125,6 +125,11 @@ class Agent(
             put("DAVID_ROOTS", roots.joinToString(":"))
             // The media tools read this rather than scraping argv.
             put("OPENROUTER_API_KEY", apiKey)
+            // Per-conversation choice of where generated media goes.
+            put(
+                "DAVID_MEDIA_STATE",
+                File(root, "media/${session?.let { File(it).nameWithoutExtension } ?: "default"}.json").path,
+            )
             put("DAVID_UNDO", File(root, "undo").path)
             // Python's prefix is the asset tree, not the launcher's directory. Its stdlib
             // and site-packages therefore live under filesDir, which is writable.

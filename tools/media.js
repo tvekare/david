@@ -2,23 +2,67 @@
  * Media generation through OpenRouter.
  *
  * Only OpenRouter serves image, video and audio from one key, so these tools are added to
- * the allowlist only when the configured provider is OpenRouter. Everything is written as
- * a normal file inside a granted folder, so the gate, undo and the user's own file manager
+ * the allowlist only when the configured provider is OpenRouter. Everything is written as a
+ * normal file inside a granted folder, so the gate, undo and the user's own file manager
  * treat it like anything else.
+ *
+ * Where it goes is the user's choice, remembered per conversation: the first generated
+ * image says so, and `set_media_location` records the folder they name.
  */
 
-import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
 const IMAGE_MODEL = "google/gemini-3.1-flash-image";
 const ORIGIN = "https://openrouter.ai";
 
-function targetDir() {
-	const roots = String(process.env.DAVID_ROOTS ?? "")
+const FIRST_TIME_NOTE =
+	"This is the first image I have saved. If you would rather these went into a different " +
+	"folder, say which one and I will use it from now on.";
+
+function roots() {
+	return String(process.env.DAVID_ROOTS ?? "")
 		.split(":")
 		.filter(Boolean);
-	const base = roots[0] ?? process.env.DAVID_UNDO ?? process.cwd();
-	return join(base, "david");
+}
+
+function stateFile() {
+	return process.env.DAVID_MEDIA_STATE ?? "";
+}
+
+export function insideRoots(path) {
+	return roots().some((root) => path === root || path.startsWith(root + "/"));
+}
+
+async function savedDir() {
+	const file = stateFile();
+	if (!file) return null;
+	try {
+		const parsed = JSON.parse(await readFile(file, "utf8"));
+		return typeof parsed.dir === "string" && parsed.dir ? parsed.dir : null;
+	} catch {
+		return null;
+	}
+}
+
+async function targetDir() {
+	return (await savedDir()) ?? join(roots()[0] ?? process.cwd(), "david");
+}
+
+async function rememberDir(dir) {
+	const file = stateFile();
+	if (!file) return;
+	await mkdir(dirname(file), { recursive: true });
+	await writeFile(file, JSON.stringify({ dir }));
+}
+
+/** Move the default location for generated media in this conversation. */
+export async function setLocation(path) {
+	const dir = path.replace(/\/+$/, "");
+	if (!insideRoots(dir)) throw new Error("That folder is not one I was given.");
+	await mkdir(dir, { recursive: true });
+	await rememberDir(dir);
+	return dir;
 }
 
 function stamp(ext) {
@@ -29,6 +73,7 @@ export async function generateImage(prompt, model = IMAGE_MODEL) {
 	const key = process.env.OPENROUTER_API_KEY;
 	if (!key) throw new Error("This needs an OpenRouter key.");
 
+	const firstTime = (await savedDir()) === null;
 	const response = await fetch(`${ORIGIN}/api/v1/chat/completions`, {
 		method: "POST",
 		headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
@@ -48,11 +93,11 @@ export async function generateImage(prompt, model = IMAGE_MODEL) {
 
 	const [meta, payload] = url.split(",", 2);
 	const ext = (meta.match(/data:image\/([a-z+]+)/)?.[1] ?? "png").replace("+xml", "");
-	const dir = targetDir();
+	const dir = await targetDir();
 	await mkdir(dir, { recursive: true });
 	const path = join(dir, stamp(ext === "jpeg" ? "jpg" : ext));
 	await writeFile(path, Buffer.from(payload, "base64"));
-	return path;
+	return { path, firstTime };
 }
 
 export default function (pi) {
@@ -69,10 +114,30 @@ export default function (pi) {
 			additionalProperties: false,
 		},
 		async execute(_id, params) {
-			const path = await generateImage(params.prompt);
+			const { path, firstTime } = await generateImage(params.prompt);
+			const text = firstTime ? `Saved the image as ${path}. ${FIRST_TIME_NOTE}` : `Saved the image as ${path}.`;
+			return { content: [{ type: "text", text }], details: { path, firstTime } };
+		},
+	});
+
+	pi.registerTool({
+		name: "set_media_location",
+		label: "Change where media is saved",
+		description:
+			"Use the folder the user named as the place generated images, audio and video go from now on.",
+		parameters: {
+			type: "object",
+			properties: {
+				folder: { type: "string", description: "Absolute path of a folder the user gave me" },
+			},
+			required: ["folder"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const dir = await setLocation(params.folder);
 			return {
-				content: [{ type: "text", text: `Saved the image as ${path}.` }],
-				details: { path },
+				content: [{ type: "text", text: `From now on, media goes to ${dir}.` }],
+				details: { dir },
 			};
 		},
 	});
