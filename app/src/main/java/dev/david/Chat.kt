@@ -2,6 +2,7 @@ package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -43,6 +44,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -53,7 +55,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -154,6 +159,9 @@ class Chat(
         }
     }
 
+    /** Bumped when a message is sent, so the field can dim as its letters leave. */
+    var sendPulse by mutableIntStateOf(0)
+
     fun send() {
         val a = agent ?: return
         val text = draft.trim()
@@ -162,6 +170,7 @@ class Chat(
         bubbles += Bubble(mine = true, text)
         current = null
         markBusy(true)
+        sendPulse += 1
         a.prompt(text)
     }
 
@@ -289,6 +298,7 @@ private fun BubbleRow(
             text = bubble.text,
             reveal = bubble.reveal,
             color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            durationMs = if (bubble.mine) 900 else 800,
         )
 
         val id = bubble.confirmId
@@ -305,36 +315,61 @@ private fun BubbleRow(
 }
 
 /**
- * Letters arrive one at a time, a few per frame, so a fast stream still reads as typing
- * that keeps up. Restored conversations pass reveal = false and appear whole.
+ * Letters fade in where they will stay, a window at a time. Only the tail is given its
+ * own span each frame — doing that per character for a whole message would rebuild
+ * thousands of spans sixty times a second — and the unarrived remainder is laid out
+ * invisible so nothing reflows as it appears.
  */
 @Composable
 private fun Revealing(
     text: String,
     reveal: Boolean,
     color: Color,
+    durationMs: Int = 700,
 ) {
-    // Not keyed on text: streaming grows it every frame, and resetting shown would make
-    // the answer vanish and retype itself on each chunk.
-    var shown by remember { mutableIntStateOf(if (reveal) 0 else text.length) }
+    // ~60fps: reveal the whole thing over duration, whatever its length.
+    val step =
+        remember(text.length, reveal) {
+            if (!reveal) 0f else (text.length.toFloat() / (durationMs / 16f)).coerceAtLeast(0.5f)
+        }
+    var shown by remember { mutableFloatStateOf(if (reveal) 0f else text.length.toFloat()) }
     LaunchedEffect(text.length) {
         if (!reveal) {
-            shown = text.length
+            shown = text.length.toFloat()
             return@LaunchedEffect
         }
         while (shown < text.length) {
-            // Fixed-ish duration: roughly 400 ms for any length, so a short line still
-            // reads as typing and a long one does not crawl.
-            shown = minOf(text.length, shown + maxOf(1, text.length / 24))
+            shown = minOf(text.length.toFloat(), shown + step)
             withFrameNanos { }
         }
     }
-    Text(
-        text.take(if (reveal) shown else text.length),
-        style = MaterialTheme.typography.bodyLarge,
-        color = color,
-    )
+
+    val body = color.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurface
+    val annotated =
+        remember(shown, text, body) {
+            val visible = shown.toInt().coerceIn(0, text.length)
+            val edge = (visible - LETTERS).coerceAtLeast(0)
+            buildAnnotatedString {
+                append(text.substring(0, edge))
+                for (i in edge until visible) {
+                    val alpha = (shown - i).coerceIn(0f, 1f)
+                    withStyle(SpanStyle(color = body.copy(alpha = body.alpha * alpha))) {
+                        append(text[i])
+                    }
+                }
+                if (visible < text.length) {
+                    withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
+                        append(text.substring(visible))
+                    }
+                }
+            }
+        }
+
+    Text(annotated, style = MaterialTheme.typography.bodyLarge)
 }
+
+/** How many trailing letters are individually faded. */
+private const val LETTERS = 6
 
 /** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
 @Composable
@@ -377,6 +412,13 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
+    val departure = remember { Animatable(1f) }
+    LaunchedEffect(chat.sendPulse) {
+        if (chat.sendPulse == 0) return@LaunchedEffect
+        departure.snapTo(0.05f)
+        departure.animateTo(1f, tween(220))
+    }
+
     Row(
         Modifier
             .fillMaxWidth()
@@ -397,7 +439,8 @@ private fun Composer(
             modifier =
                 Modifier
                     .weight(1f)
-                    .heightIn(min = FIELD_HEIGHT),
+                    .heightIn(min = FIELD_HEIGHT)
+                    .alpha(departure.value),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
