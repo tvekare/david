@@ -1,5 +1,9 @@
 package dev.david
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +15,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -25,6 +31,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
@@ -35,24 +42,55 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 /**
  * The drawer holds conversations, not abstractions: chats, then Settings at the bottom.
- * Settings is one flat page; anything that needs a list of its own (skills) gets a page.
+ * Settings is one flat page; skills get their own page because a list is read, not set.
  */
 @Composable
 fun App(
     chat: Chat,
     sessions: List<Sessions.Item>,
+    skills: List<Skills.Item>,
+    root: File,
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
+    onSkillsChanged: () -> Unit,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var importing by remember { mutableStateOf(false) }
+    var importNote by remember { mutableStateOf<String?>(null) }
+    val picker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            scope.launch {
+                importNote =
+                    runCatching {
+                        val name = withContext(Dispatchers.IO) { Skills.install(context, root, uri) }
+                        onSkillsChanged()
+                        "Added $name."
+                    }.getOrElse { "Couldn't add it: ${it.message}" }
+            }
+        }
+
     var settings by remember { mutableStateOf(false) }
+    var skillList by remember { mutableStateOf(false) }
+    var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
+
+    // Back walks out one screen at a time and only then leaves the app.
+    BackHandler(enabled = openSkill != null) { openSkill = null }
+    BackHandler(enabled = openSkill == null && skillList) { skillList = false }
+    BackHandler(enabled = openSkill == null && !skillList && settings) { settings = false }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -111,11 +149,53 @@ fun App(
             }
         },
     ) {
-        if (settings) {
-            SettingsScreen(enterToSend, onEnterToSend) { settings = false }
-        } else {
-            ChatScreen(chat, enterToSend) { scope.launch { drawer.open() } }
+        when {
+            openSkill != null ->
+                SkillScreen(openSkill!!) { openSkill = null }
+
+            skillList ->
+                SkillsScreen(
+                    skills = skills,
+                    note = importNote,
+                    onOpen = { openSkill = it },
+                    onImport = { importing = true },
+                    onBack = { skillList = false },
+                )
+
+            settings ->
+                SettingsScreen(
+                    enterToSend = enterToSend,
+                    onEnterToSend = onEnterToSend,
+                    onSkills = { skillList = true },
+                    onBack = { settings = false },
+                )
+
+            else -> ChatScreen(chat, enterToSend) { scope.launch { drawer.open() } }
         }
+    }
+
+    if (importing) {
+        AlertDialog(
+            onDismissRequest = { importing = false },
+            title = { Text("Add a skill?") },
+            text = {
+                Text(
+                    "A skill is a set of instructions written by someone else, and David " +
+                        "will follow them. Only add one if you trust where it came from.",
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        importing = false
+                        picker.launch(arrayOf("text/*", "application/octet-stream"))
+                    },
+                ) { Text("Choose file") }
+            },
+            dismissButton = {
+                TextButton(onClick = { importing = false }) { Text("Cancel") }
+            },
+        )
     }
 }
 
@@ -124,6 +204,7 @@ fun App(
 fun SettingsScreen(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
+    onSkills: () -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -146,7 +227,127 @@ fun SettingsScreen(
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)
             }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onSkills)
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Skills", style = MaterialTheme.typography.bodyLarge)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SkillsScreen(
+    skills: List<Skills.Item>,
+    note: String?,
+    onOpen: (Skills.Item) -> Unit,
+    onImport: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Skills") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                actions = {
+                    TextButton(onClick = onImport) { Text("Add") }
+                },
+            )
+        },
+    ) { inset ->
+        if (note != null) {
+            Text(
+                note,
+                modifier = Modifier.padding(inset).padding(horizontal = 20.dp, vertical = 8.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        if (skills.isEmpty()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(inset)
+                    .padding(24.dp),
+            ) {
+                Text(
+                    "Nothing here yet. When you keep asking for the same kind of job, " +
+                        "David can write one down as a skill and reuse it. You can also add " +
+                        "one you were given, with Add.",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(inset)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                skills.forEach { skill ->
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable { onOpen(skill) }
+                            .padding(horizontal = 20.dp, vertical = 14.dp),
+                    ) {
+                        Text(skill.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            skill.description,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    HorizontalDivider()
+                }
+            }
+        }
+    }
+}
+
+/** Read-only on purpose: editing a skill is the agent's job, not a settings screen's. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SkillScreen(
+    skill: Skills.Item,
+    onBack: () -> Unit,
+) {
+    val text =
+        remember(skill) {
+            runCatching { Skills.body(skill.file.readText()) }.getOrDefault("")
+        }
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(skill.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+            )
+        },
+    ) { inset ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(inset)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+        ) { MarkdownText(text) }
     }
 }
 

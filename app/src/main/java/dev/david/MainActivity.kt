@@ -51,6 +51,7 @@ class MainActivity : ComponentActivity() {
 
     private var step by mutableStateOf<Step>(Step.Loading)
     private var sessions by mutableStateOf<List<Sessions.Item>>(emptyList())
+    private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
@@ -80,8 +81,11 @@ class MainActivity : ComponentActivity() {
                         App(
                             chat = s.chat,
                             sessions = sessions,
+                            skills = skills,
+                            root = filesDir,
                             enterToSend = enterToSend,
                             onEnterToSend = ::applyEnterToSend,
+                            onSkillsChanged = ::refreshSessions,
                         )
                 }
             }
@@ -132,8 +136,8 @@ class MainActivity : ComponentActivity() {
 
     private fun refreshSessions() {
         lifecycleScope.launch {
-            sessions =
-                withContext(Dispatchers.IO) { Sessions.list(filesDir) }
+            sessions = withContext(Dispatchers.IO) { Sessions.list(filesDir) }
+            skills = withContext(Dispatchers.IO) { Skills.list(filesDir) }
         }
     }
 
