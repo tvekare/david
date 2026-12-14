@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
 
     private fun boot(roots: List<String>): Outcome {
         val root = filesDir
-        Bootstrap(this, root, runtimeStamp()).ensure()
+        Bootstrap(this, root, File(applicationInfo.nativeLibraryDir), runtimeStamp()).ensure()
 
         val optsFile = File(root, "opts.json")
         if (!optsFile.isFile) return Outcome.Problem(NO_OPTS)
