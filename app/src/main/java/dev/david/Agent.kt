@@ -89,6 +89,9 @@ class Agent(
             put("LD_LIBRARY_PATH", libs.path)
             put("SSL_CERT_FILE", ca.path)
             put("NODE_EXTRA_CA_CERTS", ca.path)
+            // Termux's openssl has OPENSSLDIR baked to /data/data/com.termux/files/usr/etc/tls
+            // and node refuses to start when it cannot read that config.
+            put("OPENSSL_CONF", File(root, "usr/openssl.cnf").path)
         }
         val p = pb.start()
         process = p

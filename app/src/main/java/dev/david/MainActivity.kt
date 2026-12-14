@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
     /** Runs off the main thread: unpacking 57 MB of assets would otherwise ANR. */
     private fun boot(): Outcome {
         val root = filesDir
-        Bootstrap(this, root, versionCode()).ensure()
+        Bootstrap(this, root, runtimeStamp()).ensure()
 
         val optsFile = File(root, "opts.json")
         if (!optsFile.isFile) return Outcome.Problem(NO_OPTS)
@@ -81,8 +81,15 @@ class MainActivity : ComponentActivity() {
         return Outcome.Ready(a)
     }
 
-    private fun versionCode(): String =
-        packageManager.getPackageInfo(packageName, 0).longVersionCode.toString()
+    /**
+     * lastUpdateTime changes on every install, versionCode only on releases. Keying on
+     * both means a dev reinstall with the same versionCode still refreshes the runtime
+     * instead of silently keeping stale assets.
+     */
+    private fun runtimeStamp(): String {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        return "${info.longVersionCode}-${info.lastUpdateTime}"
+    }
 
     override fun onDestroy() {
         agent?.close()
