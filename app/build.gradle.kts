@@ -22,7 +22,9 @@ android {
 
     defaultConfig {
         applicationId = "dev.david"
-        minSdk = 26
+        // 30 is the floor for All-files access, which is how the agent reaches real
+        // paths. Older devices would need a second, parallel permission path.
+        minSdk = 30
         // Everything exec'd lives in nativeLibraryDir (jniLibs), so the modern target
         // is fine: nothing runs out of filesDir. See README before changing this.
         targetSdk = 35
