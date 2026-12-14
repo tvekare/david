@@ -135,26 +135,27 @@ fun App(
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             sessions.forEach { session ->
                                 Box(
-                                    Modifier.combinedClickable(
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() },
-                                        onClick = {
-                                            chat.open(session.file.path)
-                                            scope.launch { drawer.close() }
-                                        },
-                                        onLongClick = { doomed = session },
-                                    ),
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .combinedClickable(
+                                            indication = null,
+                                            interactionSource = remember { MutableInteractionSource() },
+                                            onClick = {
+                                                chat.open(session.file.path)
+                                                scope.launch { drawer.close() }
+                                            },
+                                            onLongClick = { doomed = session },
+                                        ),
                                 ) {
-                                    NavigationDrawerItem(
-                                        label = {
-                                            Text(
-                                                session.title,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                            )
-                                        },
-                                        selected = false,
-                                        onClick = {},
+                                    Text(
+                                        session.title,
+                                        modifier =
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                     )
                                 }
                             }
