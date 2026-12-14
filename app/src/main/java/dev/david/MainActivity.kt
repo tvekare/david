@@ -7,6 +7,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -112,15 +113,24 @@ class MainActivity : ComponentActivity() {
                         Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
                         Step.Loading -> Unit
                         is Step.Ready ->
-                            App(
-                                chat = current.chat,
-                                sessions = sessions,
-                                skills = skills,
-                                root = filesDir,
-                                enterToSend = enterToSend,
-                                onEnterToSend = ::applyEnterToSend,
-                                onSkillsChanged = ::refreshSessions,
-                            )
+                            // Keyed on the chat itself: the outgoing composition keeps its own
+                            // transcript, so switching fades the old text out while the new
+                            // text fades in, all at once.
+                            Crossfade(
+                                targetState = current,
+                                animationSpec = tween(260),
+                                label = "chat",
+                            ) { ready ->
+                                App(
+                                    chat = (ready as Step.Ready).chat,
+                                    sessions = sessions,
+                                    skills = skills,
+                                    root = filesDir,
+                                    enterToSend = enterToSend,
+                                    onEnterToSend = ::applyEnterToSend,
+                                    onSkillsChanged = ::refreshSessions,
+                                )
+                            }
                     }
 
                     AnimatedVisibility(
