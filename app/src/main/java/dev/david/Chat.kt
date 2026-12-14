@@ -2,7 +2,6 @@ package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -54,13 +53,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -124,6 +128,29 @@ class Chat(
         }
     }
 
+    /**
+     * The letters leave the field on the same schedule they arrive in the transcript:
+     * same stagger, same fade, so the two are one movement rather than a clear and a
+     * separate fade-in.
+     */
+    private fun startDeparture(text: String) {
+        ghost = text
+        ghostElapsed = 0
+        scope.launch {
+            // No frame clock out here (that is what crashed): wall clock and a frame-ish
+            // delay is all this needs.
+            val start = System.nanoTime()
+            val total = Reveal.total(text.length)
+            while (true) {
+                val elapsed = ((System.nanoTime() - start) / 1_000_000L).toInt()
+                ghostElapsed = elapsed
+                if (elapsed >= total) break
+                delay(16)
+            }
+            ghost = null
+        }
+    }
+
     fun newChat() {
         sessionKey = "new-${System.nanoTime()}"
         bubbles.clear()
@@ -158,8 +185,9 @@ class Chat(
         }
     }
 
-    /** Bumped when a message is sent, so the field can dim as its letters leave. */
-    var sendPulse by mutableIntStateOf(0)
+    /** The text leaving the field, and how far its departure has got. */
+    var ghost by mutableStateOf<String?>(null)
+    var ghostElapsed by mutableIntStateOf(0)
 
     fun send() {
         val a = agent ?: return
@@ -169,8 +197,8 @@ class Chat(
         bubbles += Bubble(mine = true, text)
         current = null
         markBusy(true)
-        sendPulse += 1
         a.prompt(text)
+        startDeparture(text)
     }
 
     fun answer(
@@ -346,10 +374,10 @@ private fun Revealing(
     val annotated =
         remember(elapsed, text, body) {
             buildAnnotatedString {
-                val full = ((elapsed - FADE_MS) / STAGGER_MS).coerceIn(0, text.length)
+                val full = ((elapsed - Reveal.FADE_MS) / Reveal.stagger(text.length)).coerceIn(0, text.length)
                 append(text.substring(0, full))
                 for (i in full until text.length) {
-                    val alpha = ((elapsed - i * STAGGER_MS).toFloat() / FADE_MS).coerceIn(0f, 1f)
+                    val alpha = ((elapsed - i * Reveal.stagger(text.length)).toFloat() / Reveal.FADE_MS).coerceIn(0f, 1f)
                     if (alpha <= 0f) {
                         withStyle(SpanStyle(color = body.copy(alpha = 0f))) {
                             append(text.substring(i))
@@ -366,9 +394,18 @@ private fun Revealing(
     Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body)
 }
 
-/** Stagger between letters, and how long each takes to become fully opaque. */
-private const val STAGGER_MS = 9
-private const val FADE_MS = 160
+/**
+ * One schedule for both sides of the movement: how long before the next letter starts,
+ * and how long each takes to become fully opaque (or fully gone, in the field).
+ * Long messages tighten the stagger so the whole thing still finishes in about a second.
+ */
+object Reveal {
+    const val FADE_MS = 200
+
+    fun stagger(length: Int): Int = if (length <= 60) 18 else maxOf(4, 1000 / length)
+
+    fun total(length: Int): Int = length * stagger(length) + FADE_MS
+}
 
 /** Nothing is still arriving after this; the animation loop then stops. */
 private const val MAX_MS = 8000
@@ -414,13 +451,6 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
-    val departure = remember { Animatable(1f) }
-    LaunchedEffect(chat.sendPulse) {
-        if (chat.sendPulse == 0) return@LaunchedEffect
-        departure.snapTo(0.05f)
-        departure.animateTo(1f, tween(220))
-    }
-
     Row(
         Modifier
             .fillMaxWidth()
@@ -435,14 +465,27 @@ private fun Composer(
 
         Spacer(Modifier.width(8.dp))
 
+        // While a message is departing the field keeps every letter where it was and fades
+        // each one out on the beat the transcript fades it in. Nothing shifts sideways.
+        val ghost = chat.ghost
+
         OutlinedTextField(
-            value = chat.draft,
-            onValueChange = { chat.draft = it },
+            value = ghost ?: chat.draft,
+            onValueChange = { if (ghost == null) chat.draft = it },
+            visualTransformation =
+                if (ghost == null) {
+                    VisualTransformation.None
+                } else {
+                    Departing(
+                        elapsed = chat.ghostElapsed,
+                        stagger = Reveal.stagger(ghost.length),
+                        base = MaterialTheme.colorScheme.onSurface,
+                    )
+                },
             modifier =
                 Modifier
                     .weight(1f)
-                    .heightIn(min = FIELD_HEIGHT)
-                    .alpha(departure.value),
+                    .heightIn(min = FIELD_HEIGHT),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
             maxLines = 4,
@@ -461,5 +504,30 @@ private fun Composer(
             modifier = Modifier.size(FIELD_HEIGHT),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
+    }
+}
+
+/**
+ * Fades each letter out in place while the message is being handed to the transcript.
+ * The string is unchanged, so the line never reflows and no letter moves; only opacity
+ * travels. The colour has to be supplied from the composable because a transformation
+ * has no access to the theme.
+ */
+private class Departing(
+    private val elapsed: Int,
+    private val stagger: Int,
+    private val base: Color,
+) : VisualTransformation {
+    override fun filter(text: AnnotatedString): TransformedText {
+        val faded =
+            buildAnnotatedString {
+                text.text.forEachIndexed { i, c ->
+                    val gone = ((elapsed - i * stagger).toFloat() / Reveal.FADE_MS).coerceIn(0f, 1f)
+                    withStyle(SpanStyle(color = base.copy(alpha = base.alpha * (1f - gone)))) {
+                        append(c)
+                    }
+                }
+            }
+        return TransformedText(faded, OffsetMapping.Identity)
     }
 }
