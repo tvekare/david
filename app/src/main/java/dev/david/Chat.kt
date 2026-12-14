@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -195,6 +196,10 @@ class Chat(
                 withContext(Dispatchers.IO) {
                     val response = a.switchSession(path)
                     if (!response.optBoolean("success", true)) {
+                        android.util.Log.w(
+                            "david",
+                            "switch failed: " + response.optString("error"),
+                        )
                         return@withContext null
                     }
                     runCatching { a.history() }.getOrElse { emptyList() }
@@ -558,6 +563,8 @@ private fun Composer(
             }
         }
 
+        val keyboard = LocalSoftwareKeyboardController.current
+
         OutlinedTextField(
             value = ghost ?: chat.draft,
             onValueChange = { if (ghost == null) chat.draft = it },
@@ -576,7 +583,9 @@ private fun Composer(
                     .weight(1f)
                     .then(
                         if (pinned) {
-                            Modifier.height(fieldHeight.value.dp)
+                            Modifier.height(
+                                if (ghost != null) lastNatural else fieldHeight.value.dp,
+                            )
                         } else {
                             Modifier
                                 .heightIn(min = FIELD_HEIGHT)
@@ -594,13 +603,23 @@ private fun Composer(
             // The return key sends unless the user turned that off in settings.
             keyboardOptions =
                 KeyboardOptions(imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default),
-            keyboardActions = KeyboardActions(onSend = { chat.send() }),
+            // The transcript is the point; the keyboard gets out of the way on send.
+            keyboardActions =
+                KeyboardActions(
+                    onSend = {
+                        chat.send()
+                        keyboard?.hide()
+                    },
+                ),
         )
 
         Spacer(Modifier.width(8.dp))
 
         FilledIconButton(
-            onClick = { chat.send() },
+            onClick = {
+                chat.send()
+                keyboard?.hide()
+            },
             enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
             modifier = Modifier.size(BUTTON_HEIGHT),
             shape = MaterialTheme.shapes.large,
