@@ -11,7 +11,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
@@ -19,28 +25,24 @@ class MainActivity : ComponentActivity() {
 
     private var agent: Agent? = null
 
+    private sealed interface Outcome {
+        data class Ready(val agent: Agent) : Outcome
+        data class Problem(val text: String) : Outcome
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val opts = runCatching { JSONObject(File(filesDir, "opts.json").readText()) }.getOrNull()
-        val apiKey = opts?.optString("apiKey").orEmpty()
-        val model = opts?.optString("model").orEmpty()
+        var preparing by mutableStateOf(true)
+        var chat by mutableStateOf<Chat?>(null)
 
-        val chat: Chat = when {
-            apiKey.isEmpty() || model.isEmpty() ->
-                Chat.stub("Set apiKey and model in opts.json, then reopen.", lifecycleScope)
-
-            else -> {
-                val a = Agent(filesDir, apiKey, model)
-                agent = a
-                val missing = a.missingRuntime()
-                if (missing != null) {
-                    Chat.stub("Runtime not found — $missing", lifecycleScope)
-                } else {
-                    a.start()
-                    Chat(a, lifecycleScope)
-                }
+        lifecycleScope.launch {
+            val outcome = withContext(Dispatchers.IO) { boot() }
+            preparing = false
+            chat = when (outcome) {
+                is Outcome.Ready -> Chat(outcome.agent, lifecycleScope)
+                is Outcome.Problem -> Chat.stub(outcome.text, lifecycleScope)
             }
         }
 
@@ -53,13 +55,41 @@ class MainActivity : ComponentActivity() {
                 else -> lightColorScheme()
             }
             MaterialTheme(colorScheme = colors) {
-                ChatScreen(chat)
+                val c = chat
+                if (c == null) Preparing() else ChatScreen(c)
             }
         }
     }
 
+    /** Runs off the main thread: unpacking 57 MB of assets would otherwise ANR. */
+    private fun boot(): Outcome {
+        val root = filesDir
+        Bootstrap(this, root, versionCode()).ensure()
+
+        val optsFile = File(root, "opts.json")
+        if (!optsFile.isFile) return Outcome.Problem(NO_OPTS)
+
+        val opts = JSONObject(optsFile.readText())
+        val apiKey = opts.optString("apiKey")
+        val model = opts.optString("model")
+        if (apiKey.isBlank() || model.isBlank()) return Outcome.Problem(NO_OPTS)
+
+        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model)
+        a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
+        a.start()
+        agent = a
+        return Outcome.Ready(a)
+    }
+
+    private fun versionCode(): String =
+        packageManager.getPackageInfo(packageName, 0).longVersionCode.toString()
+
     override fun onDestroy() {
         agent?.close()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
     }
 }

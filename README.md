@@ -6,10 +6,11 @@ prove that pi runs as an RPC subprocess on device and that tokens stream into Co
 There is no harness rewrite. pi *is* the engine:
 
 ```
-pi --mode rpc --no-session  ←  JSONL over stdin/stdout  ←  Kotlin client  ←  Compose
+pi --mode rpc  ←  JSONL over stdin/stdout  ←  Kotlin client  ←  Compose M3
 ```
 
-See [PROTOCOL.md](PROTOCOL.md) for the records we use and the ones we deliberately drop.
+See [PROTOCOL.md](PROTOCOL.md) — the records we use, the ones we drop, and what was
+verified by experiment rather than read off the docs.
 
 ## What is deliberately not here
 
@@ -17,60 +18,59 @@ No DI, no multi-module graph, no settings screen, no tool chips, no activity log
 progress bars. One module, one screen: transcript, one input, three dots while thinking.
 Anything the user should not see is discarded in `Agent.decode`.
 
-## Run the spike
+## How the runtime is packaged
 
-**1. Build.** Needs Android Studio (or an SDK + JDK) and a device or emulator.
+Everything is frozen at build time — no `apt`, no downloads, no self-updater.
 
-```bash
-./gradlew :app:installDebug
-```
+| piece | lives in | why |
+|---|---|---|
+| `node` | `jniLibs/arm64-v8a/libnode.so` | `nativeLibraryDir` is the only place exec is still allowed |
+| node's shared libs | `assets/usr/lib/` | loaded via `LD_LIBRARY_PATH` — that is `dlopen`, not `execve` |
+| pi's bundle | `assets/pi/` | read by node; includes `package.json` with `"type":"module"` |
+| CA roots | `assets/usr/ca.pem` | node TLS in a sandbox with no system certs |
 
-`targetSdk = 28` is deliberate — it is what allows exec'ing `node` out of `filesDir`.
-Do not bump it without redoing the runtime layout.
+`Bootstrap` copies the assets into `filesDir` on first launch (and after each app update),
+off the main thread. That is why `targetSdk = 35` works: nothing is executed from a
+writable directory.
 
-**2. Put a runtime in place.** The app looks for:
+If `libnode.so` cannot be executed from `nativeLibraryDir` on some device, the fallback
+is `targetSdk = 28` with node pushed into `filesDir` — one build flag and one path, which
+is why `Agent` checks both locations.
 
-```
-/data/data/dev.david/files/usr/bin/node        (executable)
-/data/data/dev.david/files/usr/lib/*.so        (LD_LIBRARY_PATH)
-/data/data/dev.david/files/pi/dist/bundle/cli.js
-```
-
-Take the aarch64 `node` and libs from Termux's `nodejs` package (`ar x`, then
-`tar xf data.tar.xz`), and the pi bundle from `npm pack @earendil-works/pi-coding-agent`.
-`run-as` cannot read `/data/local/tmp`, so pipe through stdin:
+## Run it
 
 ```bash
-adb shell run-as dev.david mkdir -p files/usr/bin files/usr/lib files/pi/dist
-adb exec-out run-as dev.david sh -c 'cat > files/usr/bin/node' < ./node
-adb shell run-as dev.david chmod 755 files/usr/bin/node
-for f in ./*.so; do
-  adb exec-out run-as dev.david sh -c "cat > files/usr/lib/$f" < "$f"
-done
-tar cf - -C /path/to/pi/dist . | adb exec-out run-as dev.david tar xf - -C files/pi/dist
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-**3. Credentials.** `files/opts.json`:
+Credentials — the one thing not baked in:
 
-```json
+```bash
+cat > opts.json <<'JSON'
 { "apiKey": "…", "model": "anthropic/claude-sonnet-4.5" }
+JSON
+adb shell run-as dev.david mkdir -p files
+adb exec-out run-as dev.david sh -c 'cat > files/opts.json' < opts.json
 ```
 
-**4. Launch and type.** Ask something that needs a file, e.g. *"what's in my Downloads?"*.
-Watch tokens arrive.
+Then launch and ask something that needs a file.
 
-## What M0 proves, and what it does not
+## Verified, and not
 
-Proves: the process stays alive, framing is correct, streaming works, the system prompt
-produces an assistant rather than a CI runner.
+Verified here: the bundle's module resolution, chunk completeness, the exact argv the app
+passes, the persona prompt, streaming, and `agent_settled` — by running the same assets
+under a Linux node against a real model. Also verified inside the APK: `targetSdk 35`,
+`extractNativeLibs=true`, `libnode.so` byte-identical to Termux's, all libs and assets
+present, and a valid debug signature.
 
-Does not prove: anything about the shipped bootstrap (this spike uses a hand-pushed
-prefix), file access (no SAF roots yet), or approvals (the extension does not exist yet).
+Not verified: this app has never been launched. `execve` of `libnode.so` from
+`nativeLibraryDir`, the asset copy on a real device, and Material You rendering are all
+device-side unknowns.
 
 ## Next, in order
 
-1. Bubble the confirmed facts of a change into the permission sentence rather than
-   letting the model invent them.
+1. Tighten the persona prompt — it currently offers "reminders" it cannot do.
 2. The approval extension: `tool_call` → `confirm` for paths outside granted roots.
 3. SAF roots + `git init` for undo.
-4. Bootstrap extraction, so step 2 above stops being manual.
+4. Python, busybox and ffmpeg as a second assets bundle.

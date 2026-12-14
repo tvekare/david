@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -189,6 +190,19 @@ private fun BubbleRow(bubble: Chat.Bubble, answer: (String, Boolean) -> Unit) {
                 TextButton(onClick = { answer(id, false) }) { Text("No") }
             }
         }
+    }
+}
+
+/** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
+@Composable
+fun Preparing() {
+    Scaffold { inset ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(inset),
+            contentAlignment = Alignment.Center,
+        ) { Thinking() }
     }
 }
 
