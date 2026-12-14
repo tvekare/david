@@ -42,6 +42,12 @@ android {
 
     buildFeatures { compose = true }
 
+    androidResources {
+        // runtime.zip is already compressed; deflating it again costs build time and gains
+        // nothing.
+        noCompress += "zip"
+    }
+
     // The runtime is fetched, not committed: see tools/fetch-runtime.sh.
     sourceSets {
         getByName("main") {

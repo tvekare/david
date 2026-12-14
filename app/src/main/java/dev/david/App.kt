@@ -80,6 +80,7 @@ fun App(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
+    onClearUndo: () -> Unit,
     onSaveKey: (String, String) -> Unit,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
@@ -243,6 +244,7 @@ fun App(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
+                        onClearUndo = onClearUndo,
                         onKey = { keyDialog = true },
                         notifyFinished = notifyFinished,
                         onNotifyFinished = onNotifyFinished,
@@ -316,6 +318,7 @@ fun SettingsScreen(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkills: () -> Unit,
+    onClearUndo: () -> Unit,
     onKey: () -> Unit,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
@@ -353,6 +356,19 @@ fun SettingsScreen(
             ) {
                 Text("API key and model", style = MaterialTheme.typography.bodyLarge)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onClearUndo,
+                    ).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Clear undo cache", style = MaterialTheme.typography.bodyLarge)
             }
             SettingRow("Tell me when a background answer is ready") {
                 Switch(checked = notifyFinished, onCheckedChange = onNotifyFinished)

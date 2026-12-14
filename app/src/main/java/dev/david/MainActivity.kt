@@ -208,6 +208,7 @@ class MainActivity : ComponentActivity() {
                                 onEnterToSend = ::applyEnterToSend,
                                 onSkillsChanged = ::refreshSessions,
                                 onSaveKey = ::saveKey,
+                                onClearUndo = ::clearUndo,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
                                 notifySound = notifySound,
@@ -276,18 +277,15 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putBoolean(ENTER_TO_SEND, send).apply()
     }
 
+    /** Empty the undo store: snapshots are a convenience, not a record. */
+    private fun clearUndo() {
+        runCatching { File(filesDir, "undo").deleteRecursively() }
+        android.widget.Toast
+            .makeText(this, "Undo cache cleared", android.widget.Toast.LENGTH_SHORT)
+            .show()
+    }
+
     /** Write the key and model, then reboot the engine so the next turn uses them. */
-    private fun applyNotifyFinished(on: Boolean) {
-        notifyFinished = on
-        prefs.edit().putBoolean(NOTIFY, on).apply()
-        if (on) Notifications.ensureChannels(this)
-    }
-
-    private fun applyNotifySound(on: Boolean) {
-        notifySound = on
-        prefs.edit().putBoolean(NOTIFY_SOUND, on).apply()
-    }
-
     private fun saveKey(
         key: String,
         model: String,
@@ -302,6 +300,17 @@ class MainActivity : ComponentActivity() {
         bootedFor = null
         pendingSwitch = null
         advance()
+    }
+
+    private fun applyNotifyFinished(on: Boolean) {
+        notifyFinished = on
+        prefs.edit().putBoolean(NOTIFY, on).apply()
+        if (on) Notifications.ensureChannels(this)
+    }
+
+    private fun applyNotifySound(on: Boolean) {
+        notifySound = on
+        prefs.edit().putBoolean(NOTIFY_SOUND, on).apply()
     }
 
     /** At most two engines thinking at once; idle ones give up their process first. */
