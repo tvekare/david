@@ -97,6 +97,10 @@ fun App(
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && skillList) { skillList = false }
     BackHandler(enabled = openSkill == null && !skillList && settings) { settings = false }
+    // At the root, back opens the chat list instead of leaving the app.
+    BackHandler(enabled = openSkill == null && !skillList && !settings) {
+        scope.launch { drawer.open() }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -116,9 +120,6 @@ fun App(
                             scope.launch { drawer.close() }
                         },
                     )
-
-                    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-
                     Column(Modifier.weight(1f)) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             sessions.forEach { session ->
@@ -140,7 +141,6 @@ fun App(
                         }
                     }
 
-                    HorizontalDivider()
                     NavigationDrawerItem(
                         label = { Text("Settings") },
                         selected = false,
@@ -179,7 +179,10 @@ fun App(
             label = "screens",
         ) { level ->
             when (level) {
-                3 -> SkillScreen(openSkill!!) { openSkill = null }
+                3 ->
+                    openSkill?.let { skill ->
+                        SkillScreen(skill) { openSkill = null }
+                    }
                 2 ->
                     SkillsScreen(
                         skills = skills,

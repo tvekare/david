@@ -5,17 +5,24 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,11 +82,16 @@ class MainActivity : ComponentActivity() {
                     else -> lightColorScheme()
                 }
             MaterialTheme(colorScheme = colors) {
-                Crossfade(targetState = step, animationSpec = tween(240), label = "step") { current ->
-                    when (current) {
+                // The splash is an overlay that fades out, not a screen that is swapped:
+                // a crossfade between them showed a flash of nothing in between.
+                var splash by remember { mutableStateOf(true) }
+                LaunchedEffect(step) { if (step is Step.Ready) splash = false }
+
+                Box(Modifier.fillMaxSize()) {
+                    when (val current = step) {
                         Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
                         Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
-                        Step.Loading -> Preparing()
+                        Step.Loading -> Unit
                         is Step.Ready ->
                             App(
                                 chat = current.chat,
@@ -91,6 +103,12 @@ class MainActivity : ComponentActivity() {
                                 onSkillsChanged = ::refreshSessions,
                             )
                     }
+
+                    AnimatedVisibility(
+                        visible = splash,
+                        enter = fadeIn(tween(1)),
+                        exit = fadeOut(tween(420)),
+                    ) { Preparing() }
                 }
             }
         }
