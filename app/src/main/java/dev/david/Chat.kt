@@ -195,6 +195,13 @@ class Chat(
         bubbles.forEach { it.reveal = false }
     }
 
+    /** Stop this runner's engine; the transcript stays in memory and on disk. */
+    fun shutdown() {
+        agent?.close()
+        agent = null
+        collecting = false
+    }
+
     fun newChat() {
         sessionKey = "new-${System.nanoTime()}"
         bubbles.clear()
