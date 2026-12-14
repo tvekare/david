@@ -29,6 +29,9 @@ jobs:
       - name: SDK components
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Fetch the pinned runtime
+        run: ./tools/fetch-runtime.sh
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Format, tests, lint, assemble
