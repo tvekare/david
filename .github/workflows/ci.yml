@@ -29,6 +29,13 @@ jobs:
       - name: SDK components
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Gate tests
+        run: node --test tools/guard.test.js
+
       - name: Fetch the pinned runtime
         run: ./tools/fetch-runtime.sh
 

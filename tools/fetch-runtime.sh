@@ -11,6 +11,10 @@ cd "$(dirname "$0")/.."
 POOL="https://packages.termux.dev/apt/termux-main"
 NPM="https://registry.npmjs.org/@earendil-works/pi-coding-agent/-/pi-coding-agent-1.8.0.tgz"
 PI_SHA="32b0ba6dc151a4ca3ef46384e7a62835df5a785f74f81ba0cf11d7be2a5db6bc"
+# pi loads every extension through jiti (docs/extensions.md), even plain .js, and its
+# version is pinned by pi's own package.json. Without this, no extension can load.
+JITI_URL="https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz"
+JITI_SHA="8dd0d365fb49c0e7cc42d6a00df6fb2da9056fc24492094346fc34ecdbcf28ca"
 
 # name|path|sha256 — versions are in the filenames on purpose.
 DEBS=(
@@ -69,6 +73,13 @@ fetch "$NPM" "$OUT/tmp/pi.tgz" "$PI_SHA"
 mkdir -p "$OUT/tmp/pi"
 tar -xzf "$OUT/tmp/pi.tgz" -C "$OUT/tmp/pi"
 
+echo "fetch jiti"
+fetch "$JITI_URL" "$OUT/tmp/jiti.tgz" "$JITI_SHA"
+mkdir -p "$OUT/tmp/jiti"
+tar -xzf "$OUT/tmp/jiti.tgz" -C "$OUT/tmp/jiti"
+mkdir -p "$OUT/assets/pi/node_modules"
+cp -r "$OUT/tmp/jiti/package" "$OUT/assets/pi/node_modules/jiti"
+
 cp "$OUT/tmp/prefix/$PREFIX/bin/node" "$OUT/jniLibs/arm64-v8a/libnode.so"
 chmod 0755 "$OUT/jniLibs/arm64-v8a/libnode.so"
 for lib in "${LIBS[@]}"; do
@@ -79,6 +90,10 @@ cp -r "$OUT/tmp/pi/package/dist/bundle/." "$OUT/assets/pi/"
 printf '{\n  "name": "pi",\n  "type": "module"\n}\n' > "$OUT/assets/pi/package.json"
 
 cp tools/openssl.cnf "$OUT/assets/usr/openssl.cnf"
+
+# Our own code, not a pinned download: the tool-call gate pi loads at start.
+mkdir -p "$OUT/assets/ext"
+cp tools/guard.js "$OUT/assets/ext/guard.js"
 
 # Trust store: prefer the host's, else fall back to curl's bundle. Not hash-pinned
 # on purpose — a stale CA bundle is a failure, not a security property.

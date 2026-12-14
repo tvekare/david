@@ -23,6 +23,7 @@ class Agent(
     private val nativeLib: File,
     private val apiKey: String,
     private val model: String,
+    private val roots: List<String>,
 ) : Closeable {
     // Exec'd from nativeLibraryDir, which is the only writable-adjacent path Android
     // still allows exec from on targetSdk 35. The filesDir fallback keeps the 28
@@ -58,7 +59,11 @@ class Agent(
             File(root, "agent").path,
             "--session-dir",
             File(root, "sessions").path,
-            "--no-extensions", // until the approval extension exists
+            // Discovery off, so a stray extension in the user's ~/.pi cannot load (and
+            // cannot fail for want of jiti); ours is passed explicitly.
+            "--no-extensions",
+            "-e",
+            File(root, "ext/guard.js").path,
             "--no-mcp",
             "--no-skills",
         )
@@ -94,6 +99,8 @@ class Agent(
             // Termux's openssl has OPENSSLDIR baked to /data/data/com.termux/files/usr/etc/tls
             // and node refuses to start when it cannot read that config.
             put("OPENSSL_CONF", File(root, "usr/openssl.cnf").path)
+            // The gate's only configuration: which folders the agent may touch.
+            put("DAVID_ROOTS", roots.joinToString(":"))
         }
         val p = pb.start()
         process = p

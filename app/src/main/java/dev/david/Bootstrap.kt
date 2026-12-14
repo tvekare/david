@@ -22,6 +22,7 @@ class Bootstrap(
 
         copy("usr", File(root, "usr"))
         copy("pi", File(root, "pi"))
+        copy("ext", File(root, "ext"))
         stamp.parentFile?.mkdirs()
         stamp.writeText(version)
     }
