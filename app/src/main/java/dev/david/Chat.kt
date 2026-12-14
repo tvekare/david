@@ -1,18 +1,26 @@
 package dev.david
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
@@ -37,9 +45,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -60,11 +71,19 @@ class Chat(
     private val scope: CoroutineScope,
     private val onEnd: () -> Unit = {},
     private val onSettled: () -> Unit = {},
+    private val onBusy: (Boolean) -> Unit = {},
 ) {
+    private fun markBusy(value: Boolean) {
+        if (busy == value) return
+        busy = value
+        onBusy(value)
+    }
+
     class Bubble(
         val mine: Boolean,
         initial: String,
         val confirmId: String? = null,
+        val reveal: Boolean = true,
     ) {
         var text by mutableStateOf(initial)
         var answerable by mutableStateOf(confirmId != null)
@@ -77,6 +96,9 @@ class Chat(
 
     val usable: Boolean get() = agent != null
 
+    /** Identity of the transcript, so switching chats can crossfade. */
+    var sessionKey by mutableStateOf("current")
+
     private var current: Bubble? = null
 
     init {
@@ -87,7 +109,7 @@ class Chat(
                 } finally {
                     withContext(Dispatchers.Main) {
                         current = null
-                        busy = false
+                        markBusy(false)
                         // The engine can be killed while the app is in the background
                         // (Android reaps an app's children once it is cached). The host
                         // decides what to do about that.
@@ -99,9 +121,10 @@ class Chat(
     }
 
     fun newChat() {
+        sessionKey = "new-${System.nanoTime()}"
         bubbles.clear()
         current = null
-        busy = false
+        markBusy(false)
         agent?.newSession()
     }
 
@@ -125,8 +148,8 @@ class Chat(
                 }
                 bubbles.clear()
                 current = null
-                busy = false
-                turns.forEach { bubbles += Bubble(mine = !it.user, it.text) }
+                markBusy(false)
+                turns.forEach { bubbles += Bubble(mine = !it.user, it.text, reveal = false) }
             }
         }
     }
@@ -138,7 +161,7 @@ class Chat(
         draft = ""
         bubbles += Bubble(mine = true, text)
         current = null
-        busy = true
+        markBusy(true)
         a.prompt(text)
     }
 
@@ -162,12 +185,12 @@ class Chat(
             }
             Event.Settled -> {
                 current = null
-                busy = false
+                markBusy(false)
                 onSettled()
             }
             is Event.Failed -> {
                 current = null
-                busy = false
+                markBusy(false)
                 bubbles += Bubble(mine = false, e.reason)
             }
             is Event.Confirm -> {
@@ -190,6 +213,8 @@ class Chat(
     }
 }
 
+private val FIELD_HEIGHT = 56.dp
+
 @Composable
 fun ChatScreen(
     chat: Chat,
@@ -203,34 +228,49 @@ fun ChatScreen(
                 .padding(inset)
                 .imePadding(),
         ) {
-            val list = rememberLazyListState()
-
-            LazyColumn(
-                state = list,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                items(chat.bubbles.size) { i ->
-                    BubbleRow(chat.bubbles[i]) { id, yes -> chat.answer(id, yes) }
-                }
-                if (chat.busy) item { Thinking() }
+            Crossfade(
+                targetState = chat.sessionKey,
+                animationSpec = tween(220),
+                label = "transcript",
+                modifier = Modifier.weight(1f),
+            ) { key ->
+                Transcript(chat, key)
             }
-
-            LaunchedEffect(chat.bubbles.size, chat.bubbles.lastOrNull()?.text, chat.busy) {
-                val n = list.layoutInfo.totalItemsCount
-                if (n > 0) list.animateScrollToItem(n - 1)
-            }
-
             Composer(chat, enterToSend, onMenu)
         }
     }
 }
 
-private val FIELD_HEIGHT = 56.dp
+@Composable
+private fun Transcript(
+    chat: Chat,
+    sessionKey: String,
+) {
+    val list = rememberLazyListState()
+
+    LazyColumn(
+        state = list,
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        items(chat.bubbles.size) { i ->
+            BubbleRow(chat.bubbles[i]) { id, yes -> chat.answer(id, yes) }
+        }
+        item {
+            AnimatedVisibility(
+                visible = chat.busy,
+                enter = fadeIn(tween(300)),
+                exit = fadeOut(tween(200)),
+            ) { Thinking() }
+        }
+    }
+
+    LaunchedEffect(sessionKey, chat.bubbles.size, chat.bubbles.lastOrNull()?.text, chat.busy) {
+        val n = list.layoutInfo.totalItemsCount
+        if (n > 0) list.animateScrollToItem(n - 1)
+    }
+}
 
 @Composable
 private fun BubbleRow(
@@ -243,9 +283,9 @@ private fun BubbleRow(
     ) {
         // Both sides are plain text. The user's is coloured and right-aligned; nothing is
         // boxed, so the transcript reads as one column of writing.
-        Text(
-            bubble.text,
-            style = MaterialTheme.typography.bodyLarge,
+        Revealing(
+            text = bubble.text,
+            reveal = bubble.reveal,
             color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
         )
 
@@ -262,14 +302,43 @@ private fun BubbleRow(
     }
 }
 
+/**
+ * Letters arrive one at a time, a few per frame, so a fast stream still reads as typing
+ * that keeps up. Restored conversations pass reveal = false and appear whole.
+ */
+@Composable
+private fun Revealing(
+    text: String,
+    reveal: Boolean,
+    color: Color,
+) {
+    var shown by remember(text) { mutableIntStateOf(if (reveal) 0 else text.length) }
+    LaunchedEffect(text) {
+        while (shown < text.length) {
+            shown = minOf(text.length, shown + 5)
+            withFrameNanos { }
+        }
+    }
+    Text(
+        text.take(if (reveal) shown else text.length),
+        style = MaterialTheme.typography.bodyLarge,
+        color = color,
+    )
+}
+
 /** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
 @Composable
 fun Preparing() {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { visible = true }
+    val fade by animateFloatAsState(if (visible) 1f else 0f, tween(400), label = "splash")
+
     Scaffold { inset ->
         Box(
             Modifier
                 .fillMaxSize()
-                .padding(inset),
+                .padding(inset)
+                .alpha(fade),
             contentAlignment = Alignment.Center,
         ) { Thinking() }
     }
@@ -298,15 +367,19 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
+    // Intrinsic height so the squircles match the field exactly, including when it grows.
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.Bottom,
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .height(IntrinsicSize.Min),
     ) {
         FilledTonalIconButton(
             onClick = onMenu,
-            modifier = Modifier.size(FIELD_HEIGHT),
+            modifier =
+                Modifier
+                    .width(FIELD_HEIGHT)
+                    .fillMaxHeight(),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
 
@@ -334,7 +407,10 @@ private fun Composer(
         FilledIconButton(
             onClick = { chat.send() },
             enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-            modifier = Modifier.size(FIELD_HEIGHT),
+            modifier =
+                Modifier
+                    .width(FIELD_HEIGHT)
+                    .fillMaxHeight(),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
     }
