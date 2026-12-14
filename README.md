@@ -1,50 +1,50 @@
 # david
 
-A chat app that can actually do the thing you asked for, on the phone you are holding.
-Not a chat box that apologises and suggests you try a computer. No arbitrary
-restrictions. "Convert these to mp3", "unzip that", "rename these photos by date", "edit this .docx", "grab that video",
-"pull the tables out of this PDF", "merge these two PDFs", "strip the location data off
-these screenshots", "find the 200 MB of duplicates in my downloads" — requests, not
-wishes. Paste an API key, pick your folders, and talk to it; there is nothing else to set
-up. And at the top of what it can do: **generate images, video and audio** if your key is
-from OpenRouter.
+An attempt at a phone app that lets you do what you actually want, without arbitrary
+restrictions and without needing a computer, a terminal, or a developer environment
+somewhere else. It aims to be usable by anyone who can install an app, while still having
+the reach of a real toolkit underneath. "Convert these to mp3", "unzip that", "rename
+these photos by date", "edit this .docx", "grab that video", "pull the tables out of this
+PDF", "merge these two PDFs", "strip the location data off these screenshots" — that is
+the sort of request it is built for. You paste an API key, choose which folders it may
+touch, and talk to it. If your key is from OpenRouter it can also make images, video and
+audio.
 
-Long tasks don't lock you in. Leave one working through a folder of videos and start
-another chat for something else entirely — the first tells you when it lands, with a dot
-in the chat list or a notification if you asked for one. If Android kills a background
-task, it picks up where it stopped rather than starting the job over, because the work is
-checkpointed rather than held in memory. The transcript stays quiet throughout: no tool
-chips, no command lines, no progress bars, because you asked for an assistant and not a
-terminal with rounded corners.
+It isn't finished, and some of it is rough. What it tries to get right: you can leave a
+long task running and start something else, and the first one tells you when it lands —
+a dot in the chat list, or a notification if you asked for one. Resuming work that Android
+killed mid-task is designed but not built yet. The transcript stays quiet throughout: no
+tool chips, no command lines, no progress bars, because the point is an assistant rather
+than a terminal with rounded corners.
 
 ## How it works
 
 The engine is [pi](https://github.com/earendil-works/pi), unmodified, running as an RPC
-subprocess: JSONL on stdin/stdout. There is no forked agent loop. The app is a client,
-plus the two things a client must own:
+subprocess: JSONL on stdin/stdout. There is no forked agent loop. The app is a client, plus
+the two things a client has to own:
 
-- **The gate** (`tools/guard.js`, loaded as a pi extension). Blocks paths outside the
-  granted folders, asks before anything destructive, and snapshots what it touched so
-  `put_it_back` can undo it. Policy, not a sandbox — the shell runs as the same uid — so
-  the gate is paired with undo rather than trusted alone.
+- **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the
+  folders you granted, asks before anything destructive, and copies what it touched so
+  `put_it_back` can restore it. This is policy, not a sandbox — the shell runs as the same
+  uid — so it is paired with undo rather than trusted on its own.
 - **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token
   counts are dropped in `Protocol.decode`, so the plumbing cannot leak into the
   conversation even by accident.
 
 ## Packaging
 
-Everything is frozen at build time; the repo holds no binaries.
+Everything is frozen at build time; the repository holds no binaries.
 
 | piece | lives in | why |
 |---|---|---|
 | `node`, python's launcher | `jniLibs` | `nativeLibraryDir` is the only place exec is allowed on targetSdk 35 |
 | pi's bundle, the interpreter, stdlib, ca roots | `runtime.zip` asset | data: read and `dlopen`ed, never executed |
-| everything else | files | `tools/fetch-runtime.sh` fetches it, pinned by sha256 |
+| the rest | files | `tools/fetch-runtime.sh` fetches it, pinned by sha256 |
 
 `./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into
-`runtime/`, which is gitignored. The app unpacks one zip on first launch (and after each
-update) into `filesDir`, and symlinks `usr/bin/{node,python3}` back into `jniLibs`, which
-is why exec-through-symlink works where a copied binary would not.
+`runtime/`, which is gitignored. The app unpacks one zip on first launch and after each
+update into `filesDir`, and symlinks `usr/bin/{node,python3}` back into `jniLibs`, which is
+why exec-through-symlink works where a copied binary would not.
 
 ## Run it
 
@@ -54,17 +54,14 @@ is why exec-through-symlink works where a copied binary would not.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Then grant All-files access, pick folders, and put a key in place (there is no key entry
-screen yet):
+Grant All-files access, pick folders, then set your key in Settings → "API key and model".
 
-```bash
-cat > opts.json <<'JSON'
-{ "apiKey": "…", "model": "anthropic/claude-sonnet-4.5" }
-JSON
-adb shell run-as dev.david mkdir -p files
-adb exec-out run-as dev.david sh -c 'cat > files/opts.json' < opts.json
-```
-
-Same check locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
+Same checks locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
 :app:lintDebug :app:assembleDebug`, plus `node --test "tools/*.test.js"`.
 
+## Where it is rough
+
+Switching conversations restarts the engine on that session's file and draws the transcript
+from the JSONL, because `switch_session` never answers on this engine. Parallel chats and
+notifications exist but are new. The job ledger for resuming a killed task, the media tools,
+and undo-cache settings are still to come. [LATER.md](LATER.md) has the details.
