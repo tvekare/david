@@ -85,6 +85,7 @@ fun App(
     onNotifyFinished: (Boolean) -> Unit,
     notifySound: Boolean,
     onNotifySound: (Boolean) -> Unit,
+    runnerBusy: (String) -> Boolean = { false },
     alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
