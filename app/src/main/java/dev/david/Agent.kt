@@ -1,8 +1,10 @@
 package dev.david
 
 import android.util.Log
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import java.io.BufferedOutputStream
 import java.io.Closeable
@@ -72,6 +74,14 @@ class Agent(
     private var process: Process? = null
     private var stdin: BufferedOutputStream? = null
     private var ids = 0
+
+    /** Command responses, keyed by id. Anything not asked for here never reaches the UI. */
+    private val pending = mutableMapOf<String, CompletableDeferred<JSONObject>>()
+
+    data class Turn(
+        val user: Boolean,
+        val text: String,
+    )
 
     fun missingRuntime(): String? =
         when {
@@ -148,6 +158,41 @@ class Agent(
     fun prompt(text: String) {
         ids += 1
         send(JSONObject().put("id", "p$ids").put("type", "prompt").put("message", text))
+    }
+
+    fun newSession() {
+        ids += 1
+        send(JSONObject().put("id", "n$ids").put("type", "new_session"))
+    }
+
+    suspend fun switchSession(path: String): JSONObject = request("switch_session", "sessionPath" to path)
+
+    /** Reads the current conversation back out, for the transcript after a switch. */
+    suspend fun history(): List<Turn> {
+        val response = request("get_messages")
+        val messages = response.optJSONObject("data")?.optJSONArray("messages") ?: return emptyList()
+        return (0 until messages.length()).mapNotNull { i ->
+            val message = messages.optJSONObject(i) ?: return@mapNotNull null
+            val role = message.optString("role")
+            if (role != "user" && role != "assistant") return@mapNotNull null
+            val text = Sessions.textOf(message).trim()
+            if (text.isEmpty()) null else Turn(role == "user", text)
+        }
+    }
+
+    private suspend fun request(
+        type: String,
+        vararg fields: Pair<String, Any>,
+    ): JSONObject {
+        ids += 1
+        val id = "c$ids"
+        val deferred = CompletableDeferred<JSONObject>()
+        pending[id] = deferred
+        val command = JSONObject().put("id", id).put("type", type)
+        for ((key, value) in fields) command.put(key, value)
+        send(command)
+        return withTimeoutOrNull(10_000) { deferred.await() }
+            ?: JSONObject().put("success", false).put("error", "no answer from the engine")
     }
 
     fun answer(

@@ -13,13 +13,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -35,6 +44,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -49,6 +59,7 @@ class Chat(
     private val agent: Agent?,
     private val scope: CoroutineScope,
     private val onEnd: () -> Unit = {},
+    private val onSettled: () -> Unit = {},
 ) {
     class Bubble(
         val mine: Boolean,
@@ -87,6 +98,31 @@ class Chat(
         }
     }
 
+    fun newChat() {
+        bubbles.clear()
+        current = null
+        busy = false
+        agent?.newSession()
+    }
+
+    /** Switch the engine to another session, then rebuild the transcript from it. */
+    fun open(path: String) {
+        val a = agent ?: return
+        scope.launch {
+            val turns =
+                withContext(Dispatchers.IO) {
+                    a.switchSession(path)
+                    runCatching { a.history() }.getOrElse { emptyList() }
+                }
+            withContext(Dispatchers.Main) {
+                bubbles.clear()
+                current = null
+                busy = false
+                turns.forEach { bubbles += Bubble(mine = !it.user, it.text) }
+            }
+        }
+    }
+
     fun send() {
         val a = agent ?: return
         val text = draft.trim()
@@ -119,6 +155,7 @@ class Chat(
             Event.Settled -> {
                 current = null
                 busy = false
+                onSettled()
             }
             is Event.Failed -> {
                 current = null
@@ -146,7 +183,11 @@ class Chat(
 }
 
 @Composable
-fun ChatScreen(chat: Chat) {
+fun ChatScreen(
+    chat: Chat,
+    enterToSend: Boolean,
+    onMenu: () -> Unit,
+) {
     Scaffold { inset ->
         Column(
             Modifier
@@ -176,10 +217,12 @@ fun ChatScreen(chat: Chat) {
                 if (n > 0) list.animateScrollToItem(n - 1)
             }
 
-            Composer(chat)
+            Composer(chat, enterToSend, onMenu)
         }
     }
 }
+
+private val FIELD_HEIGHT = 56.dp
 
 @Composable
 private fun BubbleRow(
@@ -242,27 +285,49 @@ private fun Thinking() {
 }
 
 @Composable
-private fun Composer(chat: Chat) {
+private fun Composer(
+    chat: Chat,
+    enterToSend: Boolean,
+    onMenu: () -> Unit,
+) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.Bottom,
     ) {
+        FilledTonalIconButton(
+            onClick = onMenu,
+            modifier = Modifier.size(FIELD_HEIGHT),
+            shape = MaterialTheme.shapes.large,
+        ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
+
+        Spacer(Modifier.width(8.dp))
+
         OutlinedTextField(
             value = chat.draft,
             onValueChange = { chat.draft = it },
-            modifier = Modifier.weight(1f),
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = FIELD_HEIGHT),
             placeholder = { Text("Ask") },
-            shape = MaterialTheme.shapes.extraLarge,
-            maxLines = 6,
+            shape = MaterialTheme.shapes.large,
+            maxLines = 4,
             enabled = chat.usable,
+            // The return key sends unless the user turned that off in settings.
+            keyboardOptions =
+                KeyboardOptions(imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default),
+            keyboardActions = KeyboardActions(onSend = { chat.send() }),
         )
+
         Spacer(Modifier.width(8.dp))
+
         FilledIconButton(
             onClick = { chat.send() },
             enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-            modifier = Modifier.padding(bottom = 4.dp),
-        ) { Text("↑") }
+            modifier = Modifier.size(FIELD_HEIGHT),
+            shape = MaterialTheme.shapes.large,
+        ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
     }
 }
