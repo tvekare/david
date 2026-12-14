@@ -7,6 +7,7 @@ the reach of a real toolkit underneath. That reach can grow: skills are plain fi
 listed and readable in Settings, and ones you are given can be imported there, so new
 abilities arrive without opening a terminal. When a job keeps recurring, the assistant can
 write it down as a skill itself.
+
 Built for requests like "convert these to mp3",
 "unzip that", "rename these photos by date", "edit this .docx", "grab that video", "pull
 the tables out of this PDF", "merge these two PDFs", "strip the location data off these
