@@ -1,8 +1,9 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -19,12 +20,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -56,8 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -68,7 +66,6 @@ import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -555,14 +552,37 @@ private fun Composer(
     enterToSend: Boolean,
     onMenu: () -> Unit,
 ) {
-    // While the message is leaving, the box holds the grown height it had. When the
-    // departure finishes, crossfade that box into the one-row box rather than animating a
-    // measured height, which is where the jumpiness kept coming from.
-    var grown by remember { mutableStateOf<Dp>(Dp.Unspecified) }
-    val density = LocalDensity.current
-    val compact = chat.ghost == null
+    val ghost = chat.ghost
+    val keyboard = LocalSoftwareKeyboardController.current
 
-    Crossfade(targetState = compact, animationSpec = tween(320), label = "composer") { oneRow ->
+    // The container animates its own height with the content anchored bottom; the field
+    // inside is measured unbounded and aligned bottom, so it draws to its natural size
+    // instead of being clipped by the animating bounds. That was the jump and the
+    // clipped first line. Typing never animates: only a finished departure does.
+    var settling by remember { mutableStateOf(false) }
+    LaunchedEffect(ghost) {
+        if (ghost != null) {
+            settling = true
+        } else if (settling) {
+            delay(340)
+            settling = false
+        }
+    }
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .then(
+                if (settling) {
+                    Modifier.animateContentSize(
+                        animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        alignment = Alignment.BottomStart,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -577,15 +597,17 @@ private fun Composer(
 
             Spacer(Modifier.width(8.dp))
 
-            // While a message is departing the field keeps every letter where it was and fades
-            // each one out on the beat the transcript fades it in. Nothing shifts sideways.
-            val ghost = chat.ghost
-
-            val keyboard = LocalSoftwareKeyboardController.current
-
             OutlinedTextField(
                 value = ghost ?: chat.draft,
                 onValueChange = { if (ghost == null) chat.draft = it },
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .wrapContentHeight(unbounded = true, align = Alignment.Bottom),
+                placeholder = { Text("Ask") },
+                shape = MaterialTheme.shapes.large,
+                maxLines = 4,
+                enabled = chat.usable,
                 visualTransformation =
                     if (ghost == null) {
                         VisualTransformation.None
@@ -596,21 +618,8 @@ private fun Composer(
                             base = MaterialTheme.colorScheme.onSurface,
                         )
                     },
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = FIELD_HEIGHT)
-                        .then(
-                            if (!oneRow && grown != Dp.Unspecified) Modifier.height(grown) else Modifier,
-                        ).onSizeChanged { if (!oneRow) grown = with(density) { it.height.toDp() } },
-                placeholder = { Text("Ask") },
-                shape = MaterialTheme.shapes.large,
-                maxLines = 4,
-                enabled = chat.usable,
-                // The return key sends unless the user turned that off in settings.
                 keyboardOptions =
                     KeyboardOptions(imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default),
-                // The transcript is the point; the keyboard gets out of the way on send.
                 keyboardActions =
                     KeyboardActions(
                         onSend = {

@@ -9,10 +9,13 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -64,6 +67,7 @@ import java.io.File
  * The drawer holds conversations, not abstractions: chats, then Settings at the bottom.
  * Settings is one flat page; skills get their own page because a list is read, not set.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun App(
     chat: Chat,
@@ -97,6 +101,7 @@ fun App(
     var settings by remember { mutableStateOf(false) }
     var skillList by remember { mutableStateOf(false) }
     var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
+    var doomed by remember { mutableStateOf<Sessions.Item?>(null) }
 
     // Back walks out one screen at a time and only then leaves the app.
     BackHandler(enabled = openSkill != null) { openSkill = null }
@@ -129,20 +134,29 @@ fun App(
                     Column(Modifier.weight(1f)) {
                         Column(Modifier.verticalScroll(rememberScrollState())) {
                             sessions.forEach { session ->
-                                NavigationDrawerItem(
-                                    label = {
-                                        Text(
-                                            session.title,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    },
-                                    selected = false,
-                                    onClick = {
-                                        chat.open(session.file.path)
-                                        scope.launch { drawer.close() }
-                                    },
-                                )
+                                Box(
+                                    Modifier.combinedClickable(
+                                        indication = null,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        onClick = {
+                                            chat.open(session.file.path)
+                                            scope.launch { drawer.close() }
+                                        },
+                                        onLongClick = { doomed = session },
+                                    ),
+                                ) {
+                                    NavigationDrawerItem(
+                                        label = {
+                                            Text(
+                                                session.title,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        },
+                                        selected = false,
+                                        onClick = {},
+                                    )
+                                }
                             }
                         }
                     }
@@ -225,6 +239,24 @@ fun App(
                     ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
             }
         }
+    }
+
+    doomed?.let { session ->
+        AlertDialog(
+            onDismissRequest = { doomed = null },
+            title = { Text("Delete this chat?") },
+            text = { Text("The conversation will be gone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        session.file.delete()
+                        doomed = null
+                        onSkillsChanged()
+                    },
+                ) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { doomed = null }) { Text("Cancel") } },
+        )
     }
 
     if (importing) {
