@@ -171,7 +171,7 @@ fun App(
             targetState = depth,
             transitionSpec = {
                 if (initialState == 0 || targetState == 0) {
-                    fadeIn(tween(220)) togetherWith fadeOut(tween(180))
+                    fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(140))
                 } else if (targetState > initialState) {
                     slideInHorizontally(tween(220)) { it / 3 } togetherWith
                         slideOutHorizontally(tween(220)) { -it / 4 }
