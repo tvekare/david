@@ -1,0 +1,13 @@
+<resources>
+    <!--
+        Only visible before Compose draws, and through the alpha of any transition that
+        has not been given an opaque background of its own. DayNight so it matches the
+        system rather than hard-coding white. No action bar: Compose draws its own bars,
+        and a platform one would add a second title row.
+    -->
+    <style name="Theme.David" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowBackground">?android:attr/colorBackground</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+</resources>

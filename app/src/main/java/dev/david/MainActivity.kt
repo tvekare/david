@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,7 +88,13 @@ class MainActivity : ComponentActivity() {
                 var splash by remember { mutableStateOf(true) }
                 LaunchedEffect(step) { if (step is Step.Ready) splash = false }
 
-                Box(Modifier.fillMaxSize()) {
+                // Opaque: during a fade, both layers are translucent, and whatever is behind
+                // them shows through. Without this the transition blends into the window.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                ) {
                     when (val current = step) {
                         Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
                         Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)

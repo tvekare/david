@@ -9,13 +9,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -164,6 +167,7 @@ fun App(
                 else -> 0
             }
         AnimatedContent(
+            modifier = Modifier.background(MaterialTheme.colorScheme.background),
             targetState = depth,
             transitionSpec = {
                 if (initialState == 0 || targetState == 0) {
@@ -209,7 +213,7 @@ fun App(
             title = { Text("Add a skill?") },
             text = {
                 Text(
-                    "A skill is a set of instructions written by someone else, and David " +
+                    "A skill is a set of instructions written by someone else, and david " +
                         "will follow them. Only add one if you trust where it came from.",
                 )
             },
@@ -311,11 +315,13 @@ fun SkillsScreen(
                     .padding(24.dp),
             ) {
                 Text(
-                    "Nothing here yet. When you keep asking for the same kind of job, " +
+                    "Nothing here yet.   When you keep asking for the same kind of job, " +
                         "David can write one down as a skill and reuse it. You can also add " +
                         "one you were given, with Add.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                Spacer(Modifier.height(16.dp))
+                HowToMakeOne()
             }
         } else {
             Column(
@@ -342,8 +348,25 @@ fun SkillsScreen(
                     }
                     HorizontalDivider()
                 }
+                HowToMakeOne()
             }
         }
+    }
+}
+
+/** The only way to author a skill is to ask for one, so say that plainly. */
+@Composable
+private fun HowToMakeOne() {
+    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+        Text("Making your own", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "there's no editor here on purpose. ask david for the job you keep repeating " +
+                "— \"make me a skill for renaming photos by date\" — and it will explain what " +
+                "a skill is, write one, and use it next time.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
