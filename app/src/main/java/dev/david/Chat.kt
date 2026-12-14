@@ -78,7 +78,7 @@ import kotlinx.coroutines.withContext
  * whether it is thinking. No tool list, no activity log, no status.
  */
 class Chat(
-    private val agent: Agent?,
+    private var agent: Agent?,
     private val scope: CoroutineScope,
     private val onEnd: () -> Unit = {},
     private val onSettled: () -> Unit = {},
@@ -121,20 +121,33 @@ class Chat(
 
     private var current: Bubble? = null
 
+    private var collecting = false
+
     init {
-        if (agent != null) {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    agent.events().collect { e -> withContext(Dispatchers.Main) { on(e) } }
-                } finally {
-                    withContext(Dispatchers.Main) {
-                        current = null
-                        markBusy(false)
-                        // The engine can be killed while the app is in the background
-                        // (Android reaps an app's children once it is cached). The host
-                        // decides what to do about that.
-                        onEnd()
-                    }
+        collect()
+    }
+
+    /** Attach a freshly started engine; the transcript may already be on screen. */
+    fun attach(started: Agent) {
+        agent = started
+        collect()
+    }
+
+    private fun collect() {
+        if (collecting) return
+        val running = agent ?: return
+        collecting = true
+        scope.launch(Dispatchers.IO) {
+            try {
+                running.events().collect { e -> withContext(Dispatchers.Main) { on(e) } }
+            } finally {
+                collecting = false
+                withContext(Dispatchers.Main) {
+                    current = null
+                    markBusy(false)
+                    // The engine can be killed while the app is in the background (Android
+                    // reaps an app's children once it is cached). The host decides.
+                    onEnd()
                 }
             }
         }
