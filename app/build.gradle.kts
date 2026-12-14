@@ -11,10 +11,19 @@ android {
     defaultConfig {
         applicationId = "dev.david"
         minSdk = 26
-        // 28 is deliberate: it is what lets us exec our own runtime from filesDir.
-        targetSdk = 28
+        // Everything exec'd lives in nativeLibraryDir (jniLibs), so the modern target
+        // is fine: nothing runs out of filesDir. See README before changing this.
+        targetSdk = 35
         versionCode = 1
         versionName = "0.0.1"
+
+        ndk { abiFilters += listOf("arm64-v8a") }
+    }
+
+    packaging {
+        // Extract native libs so libnode.so lands in nativeLibraryDir as a real file
+        // with an exec bit, instead of being loaded out of the compressed APK.
+        jniLibs { useLegacyPackaging = true }
     }
 
     buildFeatures { compose = true }

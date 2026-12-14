@@ -21,6 +21,7 @@ import java.io.File
  */
 class Agent(
     private val root: File,
+    private val nativeLib: File,
     private val apiKey: String,
     private val model: String,
 ) : Closeable {
@@ -32,8 +33,14 @@ class Agent(
         data object Settled : Event
     }
 
-    private val node = File(root, "usr/bin/node")
-    private val cli = File(root, "pi/dist/bundle/cli.js")
+    // Exec'd from nativeLibraryDir, which is the only writable-adjacent path Android
+    // still allows exec from on targetSdk 35. The filesDir fallback keeps the 28
+    // variant working.
+    private val node = File(nativeLib, "libnode.so").takeIf { it.isFile }
+        ?: File(root, "usr/bin/node")
+    private val cli = File(root, "pi/cli.js")
+    private val libs = File(root, "usr/lib")
+    private val ca = File(root, "usr/ca.pem")
     private val home = File(root, "home")
     private val tmp = File(root, "tmp")
 
@@ -60,7 +67,8 @@ class Agent(
     private var ids = 0
 
     fun missingRuntime(): String? = when {
-        !node.canExecute() -> "node missing at ${node.path}"
+        !node.isFile -> "node missing at ${node.path}"
+        !node.canExecute() -> "node present but not executable at ${node.path}"
         !cli.isFile -> "pi bundle missing at ${cli.path}"
         else -> null
     }
@@ -75,7 +83,12 @@ class Agent(
         pb.environment().apply {
             put("HOME", home.path)
             put("TMPDIR", tmp.path)
-            put("LD_LIBRARY_PATH", File(root, "usr/lib").path)
+            // LD_LIBRARY_PATH is searched before node's baked-in RUNPATH, which points
+            // at Termux's prefix. Loading libs from filesDir is dlopen, not execve, so
+            // it is allowed on 35.
+            put("LD_LIBRARY_PATH", libs.path)
+            put("SSL_CERT_FILE", ca.path)
+            put("NODE_EXTRA_CA_CERTS", ca.path)
         }
         process = pb.start()
     }
