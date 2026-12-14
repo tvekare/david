@@ -18,6 +18,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
@@ -80,12 +81,22 @@ class MainActivity : ComponentActivity() {
         val model = opts.optString("model")
         if (apiKey.isBlank() || model.isBlank()) return Outcome.Problem(NO_OPTS)
 
-        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model)
+        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots(root))
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a
         return Outcome.Ready(a)
     }
+
+    /**
+     * Granted folders, persisted so the gate sees the same list every launch. Until the
+     * picker exists this is written by hand: ["/storage/emulated/0/Pictures"].
+     */
+    private fun roots(root: File): List<String> =
+        runCatching {
+            val array = JSONArray(File(root, "roots.json").readText())
+            (0 until array.length()).map { array.getString(it) }
+        }.getOrElse { emptyList() }
 
     /**
      * lastUpdateTime changes on every install, versionCode only on releases. Keying on
