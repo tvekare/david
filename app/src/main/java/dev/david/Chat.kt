@@ -48,6 +48,7 @@ import kotlinx.coroutines.withContext
 class Chat(
     private val agent: Agent?,
     private val scope: CoroutineScope,
+    private val onEnd: () -> Unit = {},
 ) {
     class Bubble(
         val mine: Boolean,
@@ -76,6 +77,10 @@ class Chat(
                     withContext(Dispatchers.Main) {
                         current = null
                         busy = false
+                        // The engine can be killed while the app is in the background
+                        // (Android reaps an app's children once it is cached). The host
+                        // decides what to do about that.
+                        onEnd()
                     }
                 }
             }

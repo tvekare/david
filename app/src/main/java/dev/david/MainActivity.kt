@@ -103,6 +103,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Forces a re-boot on the next resume rather than restarting immediately: a loop of
+     * spawn-die-spawn would be worse than a single quiet retry.
+     */
+    private fun engineGone() {
+        if (!isFinishing && !isDestroyed) bootedFor = null
+    }
+
     private fun toggle(path: String) {
         chosen = if (path in chosen) chosen - path else chosen + path
     }
@@ -120,7 +128,7 @@ class MainActivity : ComponentActivity() {
             val outcome = withContext(Dispatchers.IO) { boot(roots) }
             step =
                 when (outcome) {
-                    is Outcome.Ready -> Step.Ready(Chat(outcome.agent, lifecycleScope))
+                    is Outcome.Ready -> Step.Ready(Chat(outcome.agent, lifecycleScope) { engineGone() })
                     is Outcome.Problem -> Step.Ready(Chat.stub(outcome.text, lifecycleScope))
                 }
         }
