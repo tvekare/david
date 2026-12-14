@@ -132,7 +132,7 @@ class MainActivity : ComponentActivity() {
 
                     val opened =
                         Chat(
-                            agent = null,
+                            initialAgent = null,
                             scope = lifecycleScope,
                             onSwitch = { p -> pendingSwitch = p },
                             onEnd = { engineGone() },
@@ -342,7 +342,7 @@ class MainActivity : ComponentActivity() {
                     is Outcome.Ready ->
                         Step.Ready(
                             Chat(
-                                agent = outcome.agent,
+                                initialAgent = outcome.agent,
                                 scope = lifecycleScope,
                                 onEnd = { engineGone() },
                                 onSettled = { refreshSessions() },
