@@ -62,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
@@ -292,6 +293,10 @@ class Chat(
 
 private val FIELD_HEIGHT = 56.dp
 
+/** The outlined field measures a little taller than its minimum; match it, or the tops
+ * of the squircles and the box disagree by a few dp. */
+private val BUTTON_HEIGHT = 60.dp
+
 @Composable
 fun ChatScreen(
     chat: Chat,
@@ -368,6 +373,8 @@ private fun BubbleRow(
             text = bubble.text,
             reveal = bubble.reveal,
             color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
+            modifier = if (bubble.mine) Modifier.fillMaxWidth(0.85f) else Modifier,
+            align = if (bubble.mine) TextAlign.End else null,
         )
 
         val id = bubble.confirmId
@@ -398,9 +405,11 @@ private fun Revealing(
     text: String,
     reveal: Boolean,
     color: Color,
+    modifier: Modifier = Modifier,
+    align: TextAlign? = null,
 ) {
     if (!reveal) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = color)
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
         return
     }
 
@@ -434,7 +443,7 @@ private fun Revealing(
             }
         }
 
-    Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body)
+    Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body, modifier = modifier, textAlign = align)
 }
 
 /**
@@ -498,11 +507,12 @@ private fun Composer(
         Modifier
             .fillMaxWidth()
             .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // Bottom: the squircles sit on the field's last line and stay put as it grows.
+        verticalAlignment = Alignment.Bottom,
     ) {
         FilledTonalIconButton(
             onClick = onMenu,
-            modifier = Modifier.size(FIELD_HEIGHT),
+            modifier = Modifier.size(BUTTON_HEIGHT),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Menu, contentDescription = "Chats") }
 
@@ -511,6 +521,20 @@ private fun Composer(
         // While a message is departing the field keeps every letter where it was and fades
         // each one out on the beat the transcript fades it in. Nothing shifts sideways.
         val ghost = chat.ghost
+
+        // Animate only the shrink. Growing while typing clips the first line, and
+        // growth is expected to be immediate anyway.
+        // Armed when the message starts leaving, not after it has gone: by then the field
+        // has already measured its new height and there is nothing left to animate.
+        var shrinking by remember { mutableStateOf(false) }
+        LaunchedEffect(ghost) {
+            if (ghost != null) {
+                shrinking = true
+            } else if (shrinking) {
+                delay(340)
+                shrinking = false
+            }
+        }
 
         OutlinedTextField(
             value = ghost ?: chat.draft,
@@ -529,10 +553,15 @@ private fun Composer(
                 Modifier
                     .weight(1f)
                     .heightIn(min = FIELD_HEIGHT)
-                    // Explicit and slower than the default spring, which read as instant.
-                    .animateContentSize(
-                        animationSpec = tween(280, easing = FastOutSlowInEasing),
-                        alignment = Alignment.BottomStart,
+                    .then(
+                        if (ghost != null || shrinking) {
+                            Modifier.animateContentSize(
+                                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                                alignment = Alignment.BottomStart,
+                            )
+                        } else {
+                            Modifier
+                        },
                     ),
             placeholder = { Text("Ask") },
             shape = MaterialTheme.shapes.large,
@@ -549,7 +578,7 @@ private fun Composer(
         FilledIconButton(
             onClick = { chat.send() },
             enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-            modifier = Modifier.size(FIELD_HEIGHT),
+            modifier = Modifier.size(BUTTON_HEIGHT),
             shape = MaterialTheme.shapes.large,
         ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
     }
