@@ -25,8 +25,16 @@ class ProtocolTest {
     }
 
     @Test
-    fun `tool execution is never surfaced`() {
-        assertNull(Protocol.decode("""{"type":"tool_execution_start","toolName":"bash"}"""))
+    fun `a tool call becomes one plain word`() {
+        assertEquals(
+            Event.Working("running"),
+            Protocol.decode("""{"type":"tool_execution_start","toolName":"bash"}"""),
+        )
+        assertEquals(
+            Event.Working("looking"),
+            Protocol.decode("""{"type":"tool_execution_start","toolName":"grep"}"""),
+        )
+        // Still nothing for the end of a call: the word is replaced by the next one.
         assertNull(Protocol.decode("""{"type":"tool_execution_end","toolName":"bash"}"""))
     }
 

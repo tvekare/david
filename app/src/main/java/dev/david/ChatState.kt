@@ -49,6 +49,10 @@ class Chat(
     var busy by mutableStateOf(false)
         private set
 
+    /** One word for the current step, shown beside the dots. */
+    var status by mutableStateOf<String?>(null)
+        private set
+
     val usable: Boolean get() = agent != null
 
     /** Identity of the transcript, so switching chats can crossfade. */
@@ -121,6 +125,7 @@ class Chat(
             if (settlePending) {
                 settlePending = false
                 current = null
+                status = null
                 markBusy(false)
                 onSettled()
             }
@@ -211,6 +216,8 @@ class Chat(
                     }
                 b.text += e.text
             }
+            is Event.Working -> status = e.word
+
             Event.Settled -> {
                 if (gated != null) {
                     settlePending = true

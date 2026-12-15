@@ -20,6 +20,11 @@ sealed interface Event {
     ) : Event
 
     data object Settled : Event
+
+    /** One word for what the agent is doing, so waiting is not blind. */
+    data class Working(
+        val word: String,
+    ) : Event
 }
 
 /**
@@ -73,6 +78,8 @@ object Protocol {
                 }
             }
 
+            "tool_execution_start" -> Event.Working(wordFor(o.optString("toolName")))
+
             "agent_settled" -> Event.Settled
 
             "extension_ui_request" ->
@@ -93,3 +100,19 @@ object Protocol {
         }
     }
 }
+
+/** A tool name is jargon; the user gets a verb. */
+private fun wordFor(tool: String): String =
+    when (tool) {
+        "bash" -> "running"
+        "read", "find", "grep", "ls" -> "looking"
+        "write", "edit" -> "writing"
+        "make_image" -> "drawing"
+        "make_audio" -> "recording"
+        "make_music" -> "composing"
+        "make_video" -> "rendering"
+        "run_in_background" -> "queueing"
+        "put_it_back" -> "restoring"
+        "set_media_location" -> "moving"
+        else -> "working"
+    }
