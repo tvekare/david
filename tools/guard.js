@@ -1,5 +1,5 @@
 /**
- * David's gate — the only place a tool call can still be stopped.
+ * david's gate — the only place a tool call can still be stopped.
  *
  * A tool executes inside pi's process, so the host app cannot intercept it: by the
  * time the app sees a tool event, the command has run. Policy therefore lives here.

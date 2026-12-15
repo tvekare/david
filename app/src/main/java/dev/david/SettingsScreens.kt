@@ -228,7 +228,7 @@ fun SkillsScreen(
             ) {
                 Text(
                     "Nothing here yet.   When you keep asking for the same kind of job, " +
-                        "David can write one down as a skill and reuse it. You can also add " +
+                        "david can write one down as a skill and reuse it. You can also add " +
                         "one you were given, with Add.",
                     style = MaterialTheme.typography.bodyMedium,
                 )

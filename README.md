@@ -2,41 +2,39 @@
 
 ### A zero setup AI chat app with a full toolchain and skills built in
 
-The gap this is intended to fill is between AI chat apps that cannot really do anything, that
-cannot open your files, run a conversion or work through a folder of them, and full agentic
-developer setups. Those are powerful, but fussy to install and awkward to use on a phone every day.
+The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
+open your files, run a conversion or work through a folder of them, and full agentic developer
+setups that can do all thet stuff, but are fussy to install and awkward to use for everyday tasks.
 
 david sits between them. You connect a provider with an API key, and that is the whole setup. What
 you get is a chat that has the toolchain of a serious agent underneath, and can fetch extra tools
-when a job needs them. So it can stand in for a lot of small specialised apps: compressing and
+when a job needs them, so it can stand in for a lot of small specialised apps: compressing and
 unpacking, converting media, handling documents, working through batches of files.
 
-The trade is real, though. This hands an agent real power over your phone: it can delete,
-overwrite and run commands, and a folder you grant is a folder you have granted. Undo helps with
-what it copied beforehand, not with everything, so read what it is asking before you agree.
+With great power comes great responsibility. This hands an agent real power over your phone: it can
+delete, overwrite and run commands anywhere inside the folders you have granted it. There is an undo
+feature that automatically backs up files before destructive actions, but there's no guarantee, so
+read what it is asking before you agree.
 
 ## What it is for
 
 - **Convert media.** Video to audio, audio to another format, a folder of images resized for
   sending. The conversion tools are already there.
 - **Download media.** Give it a link from a video site and it fetches the file, rather than handing
-  you a wall of command-line options.
-- **Compress and unpack.** Zip, tar, gzip. "Unpack everything in Downloads" is a sentence, not a
-  script.
+  you a wall of command-line options. Subject to the restrictions of the selected model, of course.
+- **Compress and unpack.** Zip, tar, gzip. "Unpack everything in Downloads", and so on.
 - **Documents.** Read a .docx, edit one, pull the tables out of a PDF, merge two PDFs, turn a
   document into plain text.
 - **Batch work.** Rename photos by date, convert every file in a folder, work through twenty
   archives in one go.
 - **Several chats at once.** Leave a long job running and start another conversation. The first
-  carries on, and tells you when it lands. If Android kills it while the app is closed, it resumes
-  from where it stopped rather than beginning again.
+  carries on, and tells you when it lands. If Android kills a batch job while the app is closed, it
+  resumes from where it stopped rather than beginning again.
 - **Find and tidy.** What is eating my storage, which files are duplicates, where did that download
   go.
-- **Generate media.** Images, speech and short music, if your key is from OpenRouter. Video renders
-  in the background and lands when it is ready.
+- **Generate media.** Images, video, speech and music, if your key is from OpenRouter.
 - **Skills.** When you ask for the same kind of job again, the app can write it down as a skill and
-  reuse it. You can read the skills you have, and import existing ones if you trust where they came
-  from.
+  reuse it. You can read the skills you have, and import existing ones.
 
 ## How it works
 
@@ -46,8 +44,8 @@ client has to own:
 
 - **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the folders you
   granted, asks before anything destructive, and copies what it touched so `put_it_back` can restore
-  it. This is policy, not a sandbox, because the shell runs as the same uid. That is why it is paired
-  with undo rather than trusted on its own.
+  it. This is policy, not a sandbox, because the shell runs as the same uid. That is why it is
+  paired with undo rather than trusted on its own.
 - **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token counts are
   dropped in `Protocol.decode`, so the plumbing cannot leak into the conversation by accident.
 
@@ -74,5 +72,5 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Grant All-files access, pick folders, then enter your key in Settings. Same checks locally and in
-CI: `./gradlew spotlessCheck :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, plus
-`node --test "tools/*.test.js"`.
+CI: `./gradlew spotlessCheck :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, plus `node
+--test "tools/*.test.js"`.
