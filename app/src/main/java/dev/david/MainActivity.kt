@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
     private var notifySound by mutableStateOf(false)
+    private var savedKey by mutableStateOf<String?>(null)
     private var watching = false
     private var openSession: String? = null
 
@@ -93,6 +94,10 @@ class MainActivity : ComponentActivity() {
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
         notifyFinished = prefs.getBoolean(NOTIFY, false)
         notifySound = prefs.getBoolean(NOTIFY_SOUND, false)
+        savedKey =
+            runCatching {
+                JSONObject(File(filesDir, "opts.json").readText()).optString("apiKey").ifBlank { null }
+            }.getOrNull()
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -219,6 +224,7 @@ class MainActivity : ComponentActivity() {
                                     withContext(Dispatchers.IO) { runCatching { Models.fetch(key) } }
                                 },
                                 onConfirmUndo = ::clearUndo,
+                                savedKey = savedKey,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
@@ -307,6 +313,7 @@ class MainActivity : ComponentActivity() {
                 JSONObject().put("apiKey", key).put("model", model).toString(),
             )
         }
+        savedKey = key
         agent?.close()
         agent = null
         bootedFor = null
