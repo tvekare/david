@@ -2,14 +2,18 @@
 
 ### A zero setup AI chat app with a full toolchain and skills built in
 
-This fills a gap. On one side are AI chat apps that cannot really do anything: they cannot open
-your files, run a conversion, or work through a folder of them. On the other side are full agentic
-developer setups, which are powerful but fussy to install and awkward to use on a phone every day.
+The gap this is intended to fill is between AI chat apps that cannot really do anything, that
+cannot open your files, run a conversion or work through a folder of them, and full agentic
+developer setups. Those are powerful, but fussy to install and awkward to use on a phone every day.
 
 david sits between them. You connect a provider with an API key, and that is the whole setup. What
 you get is a chat that has the toolchain of a serious agent underneath, and can fetch extra tools
 when a job needs them. So it can stand in for a lot of small specialised apps: compressing and
 unpacking, converting media, handling documents, working through batches of files.
+
+The trade is real, though. This hands an agent real power over your phone: it can delete,
+overwrite and run commands, and a folder you grant is a folder you have granted. Undo helps with
+what it copied beforehand, not with everything, so read what it is asking before you agree.
 
 ## What it is for
 
