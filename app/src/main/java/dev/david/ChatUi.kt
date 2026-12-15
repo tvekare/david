@@ -1,6 +1,7 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -31,11 +32,13 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -353,15 +356,35 @@ private fun Composer(
 
             Spacer(Modifier.width(8.dp))
 
-            FilledIconButton(
-                onClick = {
-                    chat.send()
-                    keyboard?.hide()
-                },
-                enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
-                modifier = Modifier.size(BUTTON_HEIGHT),
-                shape = MaterialTheme.shapes.large,
-            ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send") }
+            // Send becomes stop while a run is going, and back again when it settles.
+            Crossfade(
+                targetState = chat.busy,
+                animationSpec = tween(180),
+                label = "composer-action",
+            ) { busy ->
+                if (busy) {
+                    FilledIconButton(
+                        onClick = { chat.stop() },
+                        modifier = Modifier.size(BUTTON_HEIGHT),
+                        shape = MaterialTheme.shapes.large,
+                        colors =
+                            IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                            ),
+                    ) { Icon(Icons.Filled.Close, contentDescription = "Stop") }
+                } else {
+                    FilledIconButton(
+                        onClick = {
+                            chat.send()
+                            keyboard?.hide()
+                        },
+                        enabled = chat.usable && chat.draft.isNotBlank(),
+                        modifier = Modifier.size(BUTTON_HEIGHT),
+                        shape = MaterialTheme.shapes.large,
+                    ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send") }
+                }
+            }
         }
     }
 }
