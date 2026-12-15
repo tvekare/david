@@ -24,8 +24,6 @@ android {
         // arm64 only, deliberately: the runtime is built for it and a ChromeOS x86 build
         // would need a second bootstrap we do not ship.
         disable += "ChromeOsAbiSupport"
-        // No launcher icon yet; cosmetic, not a correctness issue.
-        disable += "MissingApplicationIcon"
         // Dependency update suggestions are noise for a pinned, tested toolchain.
         disable += "GradleDependency"
     }
