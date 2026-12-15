@@ -17,6 +17,35 @@ function stagingFor(id) {
 	return join(jobsDir(), "staging", id);
 }
 
+
+// A background job runs a shell command, so it gets the same path rule as the gate: a
+// command that names storage outside the granted roots is refused here rather than trusted.
+const SHARED_STORAGE = ["/storage/", "/sdcard/", "/mnt/sdcard/"];
+
+function granted() {
+	return String(process.env.DAVID_ROOTS ?? "")
+		.split(":")
+		.filter(Boolean);
+}
+
+export function inside(path, roots = granted()) {
+	return roots.some((root) => path === root || path.startsWith(root + "/"));
+}
+
+export function pathsIn(command) {
+	const found = new Set();
+	for (const m of String(command ?? "").matchAll(/(?:^|[\s"'(=])(\/[^\s"');|&<>]*)/g)) {
+		found.add(m[1].replace(/\/+$/, ""));
+	}
+	return [...found];
+}
+
+export function outsideRoots(command, roots = granted()) {
+	return pathsIn(command).filter(
+		(path) => SHARED_STORAGE.some((prefix) => path.startsWith(prefix)) && !inside(path, roots),
+	);
+}
+
 async function enumerate(params) {
 	if (Array.isArray(params.items) && params.items.length > 0) return params.items;
 	if (!params.folder) return [];
@@ -37,6 +66,16 @@ export async function queue(params) {
 	const items = await enumerate(params);
 	if (items.length === 0) throw new Error("There was nothing to do.");
 	if (!params.command) throw new Error("I need a command to run for each item.");
+
+	const outside = outsideRoots(params.command);
+	if (outside.length > 0) {
+		throw new Error("That command would touch a folder you did not give me.");
+	}
+	for (const path of [params.destination, params.folder].filter(Boolean)) {
+		if (SHARED_STORAGE.some((prefix) => path.startsWith(prefix)) && !inside(path)) {
+			throw new Error("That folder is not one I was given.");
+		}
+	}
 
 	const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 	const staging = stagingFor(id);
