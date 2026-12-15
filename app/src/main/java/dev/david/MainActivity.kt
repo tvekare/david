@@ -482,10 +482,7 @@ class MainActivity : ComponentActivity() {
      */
     private fun runtimeStamp(): String {
         val info = packageManager.getPackageInfo(packageName, 0)
-
-        @Suppress("DEPRECATION")
-        val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
-        return "$code-${info.lastUpdateTime}"
+        return "${info.longVersionCode}-${info.lastUpdateTime}"
     }
 
     override fun onDestroy() {

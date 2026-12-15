@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 
 /**
  * One notification per finished background chat, replaced in place and cleared when you
@@ -18,7 +17,6 @@ object Notifications {
     private const val CHANNEL_SOUND = "answers_sound"
 
     fun ensureChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(CHANNEL_SILENT) == null) {
             manager.createNotificationChannel(
