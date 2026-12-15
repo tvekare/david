@@ -1,0 +1,135 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>david, mock screens</title>
+<style>
+  :root {
+    --bg: #12130f; --surface: #1a1c15; --text: #e8e4d6; --muted: #a8a893;
+    --accent: #4F5D2A; --accentText: #cfd7b4; --field: #22251b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 40px; background: #0b0c09; color: var(--text);
+         font: 15px/1.5 system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 32px; }
+  .phone { width: 300px; height: 620px; border-radius: 34px; background: var(--bg);
+           border: 1px solid #2a2d22; overflow: hidden; position: relative; display: flex;
+           flex-direction: column; }
+  .status { height: 26px; display: flex; justify-content: space-between; align-items: center;
+            padding: 0 16px; font-size: 11px; color: var(--muted); }
+  .body { flex: 1; padding: 12px 18px; display: flex; flex-direction: column; gap: 14px; overflow: hidden; }
+  .me { align-self: flex-end; color: var(--accentText); text-align: right; max-width: 85%; }
+  .them { align-self: flex-start; }
+  .mono { font-family: ui-monospace, monospace; font-size: 12px; }
+  .composer { display: flex; gap: 8px; padding: 10px 12px 18px; align-items: flex-end; }
+  .field { flex: 1; height: 104px; border: 1px solid var(--accent); border-radius: 16px;
+           padding: 12px 14px; color: var(--muted); background: var(--bg); }
+  .sq { width: 52px; height: 52px; border-radius: 16px; background: var(--accent);
+        display: grid; place-items: center; color: #111; font-size: 18px; }
+  .sq.alt { background: #3a3f2e; color: var(--accentText); }
+  .caption { width: 300px; color: var(--muted); font-size: 12px; }
+  .dot { color: var(--muted); }
+  .row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #23261c; }
+  .chip { font-size: 11px; color: var(--muted); }
+  h1 { font-size: 14px; font-weight: 600; letter-spacing: .04em; color: var(--muted);
+       text-transform: lowercase; margin: 0 0 10px; }
+</style>
+
+<div>
+  <h1>1. a real task</h1>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+    <div class="body">
+      <div class="me">convert the videos in Movies to mp3</div>
+      <div class="them">Three videos in Movies (66, 26 and 25 MB). I'll keep the same names and put the audio next to them.</div>
+      <div class="them">Done: 3 files, 11 minutes of audio in total.</div>
+    </div>
+    <div class="composer">
+      <div class="sq alt">≡</div>
+      <div class="field">Ask</div>
+      <div class="sq">↑</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <h1>2. batch, in the background</h1>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+    <div class="body">
+      <div class="me">unzip everything in Download into separate folders</div>
+      <div class="them">20 archives. That runs in the background, so you can leave the app.</div>
+      <div class="them">17 of 20 done, 3 left. I'll tell you when it finishes.</div>
+      <div class="chip">• Download</div>
+    </div>
+    <div class="composer">
+      <div class="sq alt">≡</div>
+      <div class="field">Ask</div>
+      <div class="sq">↑</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <h1>3. generating media</h1>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+    <div class="body">
+      <div class="me">a small green apple, flat illustration</div>
+      <div class="them">Saved the image to Pictures/david.</div>
+      <div style="height:110px;border-radius:14px;background:linear-gradient(135deg,#2a3320,#3d4a26);
+                  display:grid;place-items:center;color:#b9c79a;font-size:12px">image preview</div>
+      <div class="them">That was the first image I have saved. If you would rather these went
+        somewhere else, say where and I'll use it from now on.</div>
+    </div>
+    <div class="composer">
+      <div class="sq alt">≡</div>
+      <div class="field">Ask</div>
+      <div class="sq">↑</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <h1>4. needs a decision</h1>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+    <div class="body">
+      <div class="me">delete the 40 duplicate photos</div>
+      <div class="them">I found 40 exact duplicates in Pictures. Deleting them frees 210 MB, and
+        I will keep a copy for a while in case you want them back.</div>
+      <div class="them">Change your files in Pictures?</div>
+      <div style="display:flex;gap:10px;margin-top:2px">
+        <div style="padding:8px 18px;border-radius:12px;background:var(--accent);color:#111">Yes</div>
+        <div style="padding:8px 18px;border-radius:12px;border:1px solid #3a3d31;color:var(--muted)">No</div>
+      </div>
+    </div>
+    <div class="composer">
+      <div class="sq alt">≡</div>
+      <div class="field">Ask</div>
+      <div class="sq">↑</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <h1>5. settings</h1>
+  <div class="phone">
+    <div class="status"><span>9:41</span><span>▮▮▮</span></div>
+    <div class="body">
+      <div style="display:flex;align-items:center;gap:10px"><span>←</span><span style="font-size:17px">Settings</span></div>
+      <div class="row"><span>API key and model</span><span class="chip">›</span></div>
+      <div class="row"><span>Folders it can see</span><span class="chip">›</span></div>
+      <div class="row"><span>Skills</span><span class="chip">show</span></div>
+      <div class="row"><span>Clear undo cache</span><span></span></div>
+      <div class="row"><span>Tell me when a background answer is ready</span><span class="chip">on</span></div>
+      <div class="row"><span>Also make a sound</span><span class="chip">off</span></div>
+      <div class="row"><span>Send when I press enter</span><span class="chip">on</span></div>
+    </div>
+    <div class="composer">
+      <div class="sq alt">≡</div>
+      <div class="field">Ask</div>
+      <div class="sq">↑</div>
+    </div>
+  </div>
+</div>
+
+<p class="caption">Mock screens, not screenshots. Colours and labels are taken from the app; the
+wording is illustrative.</p>
