@@ -9,7 +9,6 @@ import java.net.URL
  * OpenRouter is the only provider we can enumerate this way today.
  */
 object Models {
-
     data class Item(
         val id: String,
         val name: String,
