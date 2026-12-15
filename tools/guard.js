@@ -95,6 +95,7 @@ export function check(toolName, input, roots) {
 		}
 	}
 
+
 	if (toolName === "bash") {
 		const outside = absolutePathsIn(input?.command).filter(
 			(p) => isSharedStorage(p) && !inside(p, roots) && !isSystemPath(p),
@@ -299,6 +300,14 @@ export default function (pi) {
 
 	pi.on("tool_call", async (event, ctx) => {
 		const decision = check(event.toolName, event.input ?? {}, roots);
+
+		// Editing is the normal way to change a file, so it does not ask, but it does keep a
+		// copy: otherwise only shell destruction would be undoable.
+		if ((event.toolName === "write" || event.toolName === "edit") && typeof event.input?.path === "string") {
+			const written = normalize(event.input.path);
+			if (inside(written, roots) && existsSync(written)) await snapshot([written], dir);
+			return undefined;
+		}
 
 		if (decision?.block) return decision;
 

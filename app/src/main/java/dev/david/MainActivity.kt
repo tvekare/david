@@ -133,6 +133,7 @@ class MainActivity : ComponentActivity() {
                     val alive = runners[path]
                     if (alive != null) {
                         currentKey = path
+                        rememberOpen(path)
                         step = Step.Ready(alive)
                         pendingSwitch = null
                         return@LaunchedEffect
@@ -179,6 +180,7 @@ class MainActivity : ComponentActivity() {
 
                     runners[path] = opened
                     currentKey = path
+                    rememberOpen(path)
                     enforceCap(keep = path)
                     openSession = path
                     bootedFor = null
@@ -399,6 +401,11 @@ class MainActivity : ComponentActivity() {
      * Watch for unfinished ledgers: sweep at start, then keep looking, because a tool can
      * queue work at any point in a conversation.
      */
+    private fun rememberOpen(path: String) {
+        if (path.isBlank() || path == "current") return
+        prefs.edit().putString(LAST_OPEN, path).apply()
+    }
+
     private fun resumeUnfinished() {
         if (watching) return
         watching = true
@@ -485,7 +492,8 @@ class MainActivity : ComponentActivity() {
                                 },
                             ).also { next ->
                                 // The chat we are leaving stays on screen, handed over for the mix.
-                                openingSession?.let { path ->
+                                (openingSession ?: outcome.session)?.let { path ->
+                                    rememberOpen(path)
                                     next.sessionKey = path
                                     val turns =
                                         runCatching {
@@ -547,6 +555,7 @@ class MainActivity : ComponentActivity() {
         const val NO_OPTS = "Enter an API key and pick a model in Settings."
         const val SPLASH_MS = 900L
         const val MAX_BUSY = 2
+        const val LAST_OPEN = "last_open"
         const val NOTIFY = "notify_finished"
         const val NOTIFY_SOUND = "notify_sound"
         const val ENTER_TO_SEND = "enter_to_send"

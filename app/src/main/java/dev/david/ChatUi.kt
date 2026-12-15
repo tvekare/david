@@ -150,9 +150,13 @@ private fun BubbleList(
         }
     }
 
+    // A chat you open arrives already at the bottom; only new messages animate.
+    var settled by remember(items.firstOrNull()?.id) { mutableStateOf(false) }
     LaunchedEffect(items.size, items.lastOrNull()?.text, chat.busy) {
         val n = list.layoutInfo.totalItemsCount
-        if (n > 0) list.animateScrollToItem(n - 1)
+        if (n == 0) return@LaunchedEffect
+        if (settled) list.animateScrollToItem(n - 1) else list.scrollToItem(n - 1)
+        settled = true
     }
 }
 
