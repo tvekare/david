@@ -207,11 +207,13 @@ fun App(
                 if (initialState == 0 || targetState == 0) {
                     fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(140))
                 } else if (targetState > initialState) {
-                    slideInHorizontally(tween(220)) { it / 3 } togetherWith
-                        slideOutHorizontally(tween(220)) { -it / 4 }
+                    // Out first, in slightly after: the incoming page arriving immediately is
+                    // what made the slide read as a jump.
+                    slideInHorizontally(tween(200, delayMillis = 70)) { it / 3 } togetherWith
+                        slideOutHorizontally(tween(150)) { -it / 4 }
                 } else {
-                    slideInHorizontally(tween(220)) { -it / 3 } togetherWith
-                        slideOutHorizontally(tween(220)) { it / 4 }
+                    slideInHorizontally(tween(200, delayMillis = 70)) { -it / 3 } togetherWith
+                        slideOutHorizontally(tween(150)) { it / 4 }
                 }
             },
             label = "screens",
