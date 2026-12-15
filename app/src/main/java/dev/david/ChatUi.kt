@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Menu
@@ -205,7 +206,9 @@ private fun Revealing(
     align: TextAlign? = null,
 ) {
     if (!reveal) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
+        SelectionContainer {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
+        }
         return
     }
 
@@ -246,7 +249,11 @@ private fun Revealing(
             }
         }
 
-    Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body, modifier = modifier, textAlign = align)
+    // Selectable, and the selection survives the reveal because the AnnotatedString keeps the same
+    // character offsets as it settles: letters appear in place rather than shifting.
+    SelectionContainer {
+        Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body, modifier = modifier, textAlign = align)
+    }
 }
 
 /** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
