@@ -85,7 +85,6 @@ fun App(
     onNotifyFinished: (Boolean) -> Unit = {},
     notifySound: Boolean = false,
     onNotifySound: (Boolean) -> Unit = {},
-    alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
@@ -237,7 +236,7 @@ fun App(
                         onBack = { settings = false },
                     )
 
-                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
+                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } })
             }
         }
     }
