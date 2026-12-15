@@ -59,9 +59,16 @@ machine's `~/.pi`; with jiti shipped, porting that shape is cheaper than writing
 - Generated media is a file like any other: it lands in a granted root, and the same gate
   and undo apply.
 
-## Undo cache controls
+## Dropped, and why
 
-Three numbers (1 GB / 20 entries / 14 days) and a "clear now" button, in settings.
+**Undo cache caps as settings.** The caps are fixed at 1 GB / 20 entries / 14 days and there is
+a "clear now" button. Editing the numbers is a preference nobody has asked for.
+
+**Deleting a skill from the list.** Skills are read-only in the UI on purpose. If one has to go,
+the files are plain and the assistant can be asked.
+
+**An ICU-free node.** Node ships full ICU because the alternative is dates, numbers and collation
+quietly answering in English. It is 33 MB of the APK and worth it.
 
 ## Archives
 
@@ -70,8 +77,8 @@ say where it came from rather than bundling it silently.
 
 ## Size and packaging
 
-- `runtime.zip` is already compressed; it should be stored, not deflated again.
-- A node built with `--with-intl=none` would drop ~33 MB of ICU from a ~97 MB APK.
+`runtime.zip` is no longer deflated twice, which is what took the APK from 97 MB to 75 MB.
+Everything else is deliberate.
 
 ## Rough edges worth knowing
 
