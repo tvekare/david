@@ -69,7 +69,7 @@ class MainActivity : ComponentActivity() {
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
     private var notifySound by mutableStateOf(false)
-    private var resumed = false
+    private var watching = false
     private var openSession: String? = null
 
     /** One runner per conversation, kept alive while it is working. */
@@ -342,32 +342,38 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
-    /** Sweep at app start: pick up any job a kill left unfinished. */
+    /**
+     * Watch for unfinished ledgers: sweep at start, then keep looking, because a tool can
+     * queue work at any point in a conversation.
+     */
     private fun resumeUnfinished() {
-        if (resumed) return
-        resumed = true
+        if (watching) return
+        watching = true
         lifecycleScope.launch {
-            val pending = withContext(Dispatchers.IO) { Jobs.unfinished(filesDir) }
-            for ((file, job) in pending) {
-                val done = Jobs.run(filesDir, file, job)
-                val left = done.remaining.size
-                (step as? Step.Ready)
-                    ?.chat
-                    ?.takeIf { currentKey == (job.session ?: currentKey) }
-                    ?.note(
-                        if (left == 0) {
-                            "Picked up where the interrupted job stopped and finished it."
-                        } else {
-                            "Tried the interrupted job again and left $left for next time."
-                        },
+            while (true) {
+                val pending = withContext(Dispatchers.IO) { Jobs.unfinished(filesDir) }
+                for ((file, job) in pending) {
+                    val done = Jobs.run(filesDir, file, job)
+                    val left = done.remaining.size
+                    (step as? Step.Ready)
+                        ?.chat
+                        ?.takeIf { currentKey == (job.session ?: currentKey) }
+                        ?.note(
+                            if (left == 0) {
+                                "Picked up where the interrupted job stopped and finished it."
+                            } else {
+                                "Tried the interrupted job again and left $left for next time."
+                            },
+                        )
+                    Notifications.finished(
+                        this@MainActivity,
+                        if (left == 0) "Finished picking up where it stopped" else "Stopped again with $left left",
+                        job.session ?: job.id,
+                        sound = false,
                     )
-                Notifications.finished(
-                    this@MainActivity,
-                    if (left == 0) "Finished picking up where it stopped" else "Stopped again with $left left",
-                    job.session ?: job.id,
-                    sound = false,
-                )
-                refreshSessions()
+                    refreshSessions()
+                }
+                delay(3_000)
             }
         }
     }

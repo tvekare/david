@@ -47,7 +47,7 @@ class Agent(
         if (isOpenRouter) listOf("-e", File(root, "ext/media.js").path) else emptyList()
 
     private val tools =
-        "read,bash,edit,write,find,grep,ls,put_it_back" +
+        "read,bash,edit,write,find,grep,ls,put_it_back,run_in_background" +
             if (isOpenRouter) ",make_image,make_audio,make_music,set_media_location" else ""
 
     /** Reopening a conversation is a fresh process pointed at its file, not a command:
@@ -79,6 +79,8 @@ class Agent(
             File(root, "sessions").path,
             *sessionArgs.toTypedArray(),
             *mediaArgs.toTypedArray(),
+            "-e",
+            File(root, "ext/jobs.js").path,
             // Discovery off, so a stray extension in the user's ~/.pi cannot load (and
             // cannot fail for want of jiti); ours is passed explicitly.
             "--no-extensions",
