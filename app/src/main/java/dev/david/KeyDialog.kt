@@ -106,13 +106,6 @@ fun KeyDialog(
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
                 if (models.isNotEmpty()) {
-                    if (openRouter) {
-                        Text("Media models", style = MaterialTheme.typography.labelLarge)
-                        MediaPicker("images", "image", models, image) { image = it }
-                        MediaPicker("speech", "audio", models, audio) { audio = it }
-                        MediaPicker("music", "audio", models, music) { music = it }
-                        MediaPicker("video", "video", models, video) { video = it }
-                    }
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
                             value = chosen?.name.orEmpty(),
@@ -151,6 +144,14 @@ fun KeyDialog(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+
+                    if (openRouter) {
+                        Text("Media models", style = MaterialTheme.typography.labelLarge)
+                        MediaPicker("images", "image", models, image) { image = it }
+                        MediaPicker("speech", "audio", models, audio) { audio = it }
+                        MediaPicker("music", "audio", models, music) { music = it }
+                        MediaPicker("video", "video", models, video) { video = it }
+                    }
                 }
             }
         },
