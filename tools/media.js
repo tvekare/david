@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 const IMAGE_MODEL = "google/gemini-3.1-flash-image";
 const AUDIO_MODEL = "elevenlabs/eleven-v3";
 const AUDIO_VOICE = "george";
+const MUSIC_MODEL = "google/lyria-3-clip-preview";
 const ORIGIN = "https://openrouter.ai";
 
 const FIRST_TIME_NOTE =
@@ -121,6 +122,71 @@ export async function generateAudio(text, model = AUDIO_MODEL, voice = AUDIO_VOI
 	return { path, firstTime };
 }
 
+export async function generateMusic(prompt, model = MUSIC_MODEL) {
+	const key = process.env.OPENROUTER_API_KEY;
+	if (!key) throw new Error("This needs an OpenRouter key.");
+
+	const firstTime = (await savedDir()) === null;
+	const response = await fetch(`${ORIGIN}/api/v1/chat/completions`, {
+		method: "POST",
+		headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+		body: JSON.stringify({
+			model,
+			messages: [{ role: "user", content: prompt }],
+			modalities: ["text", "audio"],
+			audio: { format: "pcm16" },
+			stream: true,
+		}),
+	});
+	if (!response.ok) throw new Error(`Music request failed (${response.status})`);
+
+	// The reply is an SSE stream: audio arrives as base64 PCM in delta chunks.
+	const stream = await response.text();
+	let pcm = "";
+	let said = "";
+	for (const line of stream.split(/\r?\n/)) {
+		if (!line.startsWith("data: ")) continue;
+		const payload = line.slice(6).trim();
+		if (!payload || payload === "[DONE]") continue;
+		try {
+			const chunk = JSON.parse(payload);
+			const delta = chunk?.choices?.[0]?.delta;
+			if (delta?.content) said += delta.content;
+			if (delta?.audio?.data) pcm += delta.audio.data;
+		} catch {
+			// comments and partial lines are not records
+		}
+	}
+	if (!pcm) throw new Error(`The music model returned no audio.${said ? ` It said: ${said.slice(0, 400)}` : ""}`);
+
+	const raw = Buffer.from(pcm, "base64");
+	const dir = await targetDir();
+	await mkdir(dir, { recursive: true });
+	const path = join(dir, stamp("wav"));
+	await writeFile(path, wav(raw));
+	return { path, firstTime };
+}
+
+/** Raw 16-bit mono PCM into a WAV container; the model streams samples, not a file. */
+function wav(pcm, rate = 24000, channels = 1) {
+	const header = Buffer.alloc(44);
+	const byteRate = rate * channels * 2;
+	header.write("RIFF", 0);
+	header.writeUInt32LE(36 + pcm.length, 4);
+	header.write("WAVE", 8);
+	header.write("fmt ", 12);
+	header.writeUInt32LE(16, 16);
+	header.writeUInt16LE(1, 20);
+	header.writeUInt16LE(channels, 22);
+	header.writeUInt32LE(rate, 24);
+	header.writeUInt32LE(byteRate, 28);
+	header.writeUInt16LE(channels * 2, 32);
+	header.writeUInt16LE(16, 34);
+	header.write("data", 36);
+	header.writeUInt32LE(pcm.length, 40);
+	return Buffer.concat([header, pcm]);
+}
+
 export default function (pi) {
 	pi.registerTool({
 		name: "make_image",
@@ -156,6 +222,25 @@ export default function (pi) {
 		async execute(_id, params) {
 			const { path, firstTime } = await generateAudio(params.text);
 			const text = firstTime ? `Saved the audio as ${path}. ${FIRST_TIME_NOTE}` : `Saved the audio as ${path}.`;
+			return { content: [{ type: "text", text }], details: { path, firstTime } };
+		},
+	});
+
+	pi.registerTool({
+		name: "make_music",
+		label: "Make music",
+		description: "Compose a short piece of music from a description and save it as an audio file.",
+		parameters: {
+			type: "object",
+			properties: {
+				prompt: { type: "string", description: "Genre, mood, tempo, instrumentation" },
+			},
+			required: ["prompt"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const { path, firstTime } = await generateMusic(params.prompt);
+			const text = firstTime ? `Saved the music as ${path}. ${FIRST_TIME_NOTE}` : `Saved the music as ${path}.`;
 			return { content: [{ type: "text", text }], details: { path, firstTime } };
 		},
 	});

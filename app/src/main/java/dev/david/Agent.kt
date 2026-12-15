@@ -48,7 +48,7 @@ class Agent(
 
     private val tools =
         "read,bash,edit,write,find,grep,ls,put_it_back" +
-            if (isOpenRouter) ",make_image,make_audio,set_media_location" else ""
+            if (isOpenRouter) ",make_image,make_audio,make_music,set_media_location" else ""
 
     /** Reopening a conversation is a fresh process pointed at its file, not a command:
      * switch_session never answers on this engine. */
