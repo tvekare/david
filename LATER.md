@@ -17,6 +17,36 @@ that has to start over is worse than one that never began.
 - Resume granularity is the listed item, not the instruction: an interrupted encode redoes
   that item and nothing else.
 
+## Where resume happens
+
+Not on reopening the chat. Resume belongs to **starting an engine for a conversation**, because
+that is the first moment the app knows the session and can look at its ledger. Three places
+call it: the first launch, switching back to a chat whose runner had to be evicted, and the
+foreground service restarting after a kill.
+
+The user should never watch a loading screen for it. What they see on reopening:
+
+1. The transcript, drawn from the session file, immediately. That already works.
+2. A dot on that chat, because a runner is working, and the assistant saying in one line what
+   it is doing: *"Picking up where the last job stopped; 7 of 40 left."*
+3. When it finishes, the result as a normal message, plus a notification if they have moved on
+   to another chat.
+
+So the honest answer to "does he see it loading and then get the result" is: he sees the
+conversation, not a spinner. The engine start is the only latency, and it happens behind
+content that is already on screen.
+
+What resume does with the ledger:
+
+- Items already marked done are skipped.
+- The item that was in flight is discarded from staging and run again, because a half-written
+  output is worse than a repeated one.
+- Staged output is moved into the user's folder only when the last item finishes.
+- Then the app tells the model, in the conversation, that the interrupted work completed. The
+  session would otherwise end with a tool call that never returned, which confuses the next
+  turn.
+`
+
 ## Media generation
 
 OpenRouter serves image, video and audio. There is already a `media-generation.ts` in this
