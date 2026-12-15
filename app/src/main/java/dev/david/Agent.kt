@@ -40,6 +40,16 @@ class Agent(
     private val home = File(root, "home")
     private val tmp = File(root, "tmp")
 
+    /** OpenRouter is the only provider here that serves image, audio and video. */
+    private val isOpenRouter = apiKey.startsWith("sk-or-v1-")
+
+    private val mediaArgs =
+        if (isOpenRouter) listOf("-e", File(root, "ext/media.js").path) else emptyList()
+
+    private val tools =
+        "read,bash,edit,write,find,grep,ls,put_it_back" +
+            if (isOpenRouter) ",make_image,make_audio,set_media_location" else ""
+
     /** Reopening a conversation is a fresh process pointed at its file, not a command:
      * switch_session never answers on this engine. */
     private val sessionArgs = if (session != null) listOf("--session", session) else emptyList()
@@ -62,19 +72,18 @@ class Agent(
             SystemPrompt.TEXT,
             // put_it_back is a custom tool from the guard; an allowlist would hide it.
             "--tools",
-            "read,bash,edit,write,find,grep,ls,put_it_back,make_image,make_audio,set_media_location",
+            tools,
             "--agent-dir",
             File(root, "agent").path,
             "--session-dir",
             File(root, "sessions").path,
             *sessionArgs.toTypedArray(),
+            *mediaArgs.toTypedArray(),
             // Discovery off, so a stray extension in the user's ~/.pi cannot load (and
             // cannot fail for want of jiti); ours is passed explicitly.
             "--no-extensions",
             "-e",
             File(root, "ext/guard.js").path,
-            "-e",
-            File(root, "ext/media.js").path,
             "--no-mcp",
             // Skills live in filesDir and are the app's own; discovery elsewhere stays off.
             "--skill",

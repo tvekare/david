@@ -80,6 +80,7 @@ fun App(
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
     onClearUndo: () -> Unit,
+    onFolders: () -> Unit,
     onSaveKey: (String, String) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
     notifyFinished: Boolean,
@@ -245,6 +246,7 @@ fun App(
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
                         onClearUndo = onClearUndo,
+                        onFolders = onFolders,
                         onKey = { keyDialog = true },
                         notifyFinished = notifyFinished,
                         onNotifyFinished = onNotifyFinished,
@@ -320,6 +322,7 @@ fun SettingsScreen(
     onEnterToSend: (Boolean) -> Unit,
     onSkills: () -> Unit,
     onClearUndo: () -> Unit,
+    onFolders: () -> Unit,
     onKey: () -> Unit,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
@@ -356,6 +359,20 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("API key and model", style = MaterialTheme.typography.bodyLarge)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onFolders,
+                    ).padding(horizontal = 20.dp, vertical = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Folders it can see", style = MaterialTheme.typography.bodyLarge)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             Row(

@@ -212,6 +212,7 @@ class MainActivity : ComponentActivity() {
                                     withContext(Dispatchers.IO) { runCatching { Models.fetch(key) } }
                                 },
                                 onClearUndo = ::clearUndo,
+                                onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
                                 notifySound = notifySound,
@@ -350,9 +351,18 @@ class MainActivity : ComponentActivity() {
         chosen = if (path in chosen) chosen - path else chosen + path
     }
 
+    /** Reopen the chooser with what is already granted, so access can change later. */
+    private fun editFolders() {
+        folders = Roots.topLevel()
+        chosen = Roots.read(filesDir).toSet()
+        step = Step.Folders
+    }
+
     private fun save() {
         if (chosen.isEmpty()) return
         Roots.write(filesDir, chosen.sorted())
+        // Come back to the conversation you were in, now with the new set of folders.
+        openSession = currentKey
         bootedFor = null
         advance()
     }
