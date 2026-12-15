@@ -4,6 +4,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
@@ -107,6 +108,11 @@ class MainActivity : ComponentActivity() {
                     else -> lightColorScheme()
                 }
             MaterialTheme(colorScheme = colors) {
+                // Back from the folder chooser returns to the conversation instead of leaving
+                // the app; there is nowhere further back to go.
+                BackHandler(enabled = step is Step.Folders) {
+                    currentKey?.let { key -> runners[key] }?.let { step = Step.Ready(it) }
+                }
                 // The splash is an overlay that fades out, not a screen that is swapped:
                 // a crossfade between them showed a flash of nothing in between.
                 // Keep the splash up long enough to be seen: unpacking from cache takes
@@ -212,7 +218,7 @@ class MainActivity : ComponentActivity() {
                                 fetchModels = { key ->
                                     withContext(Dispatchers.IO) { runCatching { Models.fetch(key) } }
                                 },
-                                onClearUndo = ::clearUndo,
+                                onConfirmUndo = ::clearUndo,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
