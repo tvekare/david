@@ -85,16 +85,17 @@ class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { getSharedPreferences("david", MODE_PRIVATE) }
 
+    /** The key and model, encrypted with a keystore-backed master key. */
+    private val secret by lazy { Secrets(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
         notifyFinished = prefs.getBoolean(NOTIFY, false)
         notifySound = prefs.getBoolean(NOTIFY_SOUND, false)
-        savedKey =
-            runCatching {
-                JSONObject(File(filesDir, "opts.json").readText()).optString("apiKey").ifBlank { null }
-            }.getOrNull()
+        migratePlainKey()
+        savedKey = secret.apiKey
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -317,16 +318,26 @@ class MainActivity : ComponentActivity() {
             .show()
     }
 
+    /** Move a key left by an older install out of plaintext, then delete the file. */
+    private fun migratePlainKey() {
+        if (secret.apiKey != null) return
+        val legacy = File(filesDir, "opts.json")
+        if (!legacy.isFile) return
+        runCatching {
+            val opts = JSONObject(legacy.readText())
+            secret.apiKey = opts.optString("apiKey").ifBlank { null }
+            secret.model = opts.optString("model").ifBlank { null }
+        }
+        legacy.delete()
+    }
+
     /** Write the key and model, then reboot the engine so the next turn uses them. */
     private fun saveKey(
         key: String,
         model: String,
     ) {
-        runCatching {
-            File(filesDir, "opts.json").writeText(
-                JSONObject().put("apiKey", key).put("model", model).toString(),
-            )
-        }
+        secret.apiKey = key
+        secret.model = model
         savedKey = key
         agent?.close()
         agent = null
@@ -484,13 +495,8 @@ class MainActivity : ComponentActivity() {
         val started = System.currentTimeMillis()
         Bootstrap(this, root, File(applicationInfo.nativeLibraryDir), runtimeStamp()).ensure()
 
-        val optsFile = File(root, "opts.json")
-        if (!optsFile.isFile) return Outcome.Problem(NO_OPTS)
-
-        val opts = JSONObject(optsFile.readText())
-        val apiKey = opts.optString("apiKey")
-        val model = opts.optString("model")
-        if (apiKey.isBlank() || model.isBlank()) return Outcome.Problem(NO_OPTS)
+        val apiKey = secret.apiKey ?: return Outcome.Problem(NO_OPTS)
+        val model = secret.model ?: return Outcome.Problem(NO_OPTS)
 
         val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, openSession)
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
@@ -523,7 +529,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SESSION = "session"
-        const val NO_OPTS = "Set apiKey and model in opts.json, then reopen."
+        const val NO_OPTS = "Enter an API key and pick a model in Settings."
         const val SPLASH_MS = 900L
         const val MAX_BUSY = 2
         const val NOTIFY = "notify_finished"

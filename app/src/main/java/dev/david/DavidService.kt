@@ -41,7 +41,7 @@ class DavidService : Service() {
     private fun notification(): Notification =
         Notification
             .Builder(this, CHANNEL)
-            .setContentTitle("David is working")
+            .setContentTitle("david is working")
             .setContentText("You can leave the app; this keeps the job alive.")
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setOngoing(true)
