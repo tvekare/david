@@ -1,6 +1,6 @@
 # david
 
-### A zero setup AI chat app with the toolchain and skills built in
+### A zero setup AI chat app with a full toolchain and skills built in
 
 This fills a gap. On one side are AI chat apps that cannot really do anything: they cannot open
 your files, run a conversion, or work through a folder of them. On the other side are full agentic
@@ -22,13 +22,17 @@ unpacking, converting media, handling documents, working through batches of file
 - **Documents.** Read a .docx, edit one, pull the tables out of a PDF, merge two PDFs, turn a
   document into plain text.
 - **Batch work.** Rename photos by date, convert every file in a folder, work through twenty
-  archives. It keeps going if you leave, and picks up where it stopped if the phone kills it.
+  archives in one go.
+- **Several chats at once.** Leave a long job running and start another conversation. The first
+  carries on, and tells you when it lands. If Android kills it while the app is closed, it resumes
+  from where it stopped rather than beginning again.
 - **Find and tidy.** What is eating my storage, which files are duplicates, where did that download
   go.
 - **Generate media.** Images, speech and short music, if your key is from OpenRouter. Video renders
   in the background and lands when it is ready.
 - **Skills.** When you ask for the same kind of job again, the app can write it down as a skill and
-  reuse it. You can read the skills you have, and add ones you were given.
+  reuse it. You can read the skills you have, and import existing ones if you trust where they came
+  from.
 
 ## How it works
 
