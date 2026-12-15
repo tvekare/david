@@ -1,7 +1,6 @@
 package dev.david
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -120,31 +119,9 @@ private fun Transcript(
     chat: Chat,
     sessionKey: String,
 ) {
-    // Cross-fade of whole transcripts on a switch: the outgoing one is kept on screen and
-    // dimmed while the incoming one rises, so there is never a blank moment.
-    val mix = remember { Animatable(0f) }
-    LaunchedEffect(chat.outgoing) {
-        if (chat.outgoing != null) {
-            mix.snapTo(0f)
-            mix.animateTo(1f, tween(420))
-            chat.endSwap()
-        } else {
-            mix.snapTo(1f)
-        }
-    }
-
-    Box(Modifier.fillMaxWidth()) {
-        // Sequential, not overlapping: the old text is fully gone before the new text
-        // starts arriving. An overlap staggers when the two have different heights.
-        chat.outgoing?.let { old ->
-            BubbleList(chat, old, Modifier.alpha((1f - mix.value * 2f).coerceIn(0f, 1f)))
-        }
-        BubbleList(
-            chat,
-            chat.bubbles,
-            Modifier.alpha(if (chat.outgoing != null) (mix.value * 2f - 1f).coerceIn(0f, 1f) else 1f),
-        )
-    }
+    // Switching is faded by the host, exactly as the settings transition is: one alpha on the
+    // transcript. A second animation in here was fighting it.
+    BubbleList(chat, chat.bubbles)
 }
 
 @Composable

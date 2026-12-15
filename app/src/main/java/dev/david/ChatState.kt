@@ -18,6 +18,7 @@ class Chat(
     private val onSettled: () -> Unit = {},
     private val onBusy: (Boolean) -> Unit = {},
     private val onSwitch: (String) -> Unit = {},
+    private val onAttention: () -> Unit = {},
 ) {
     private fun markBusy(value: Boolean) {
         if (busy == value) return
@@ -159,25 +160,10 @@ class Chat(
     /** Reopening is the host's job: it restarts the engine on that file. */
     fun open(path: String) = onSwitch(path)
 
-    /** Transcript being replaced; drawn at falling opacity while the new one rises. */
-    var outgoing by mutableStateOf<List<Bubble>?>(null)
-        private set
-
     fun show(turns: List<Sessions.Turn>) {
-        val previous = bubbles.toList()
         bubbles.clear()
         current = null
         turns.forEach { bubbles += Bubble(mine = it.user, it.text, initialReveal = false) }
-        if (previous.isNotEmpty()) outgoing = previous
-    }
-
-    fun endSwap() {
-        outgoing = null
-    }
-
-    /** Hand the transcript being replaced to the new chat, so the switch can mix them. */
-    fun startFrom(previous: List<Bubble>) {
-        if (previous.isNotEmpty()) outgoing = previous
     }
 
     /** The text leaving the field, and how far its departure has got. */
@@ -240,6 +226,7 @@ class Chat(
                 bubbles += Bubble(mine = false, e.reason)
             }
             is Event.Confirm -> {
+                onAttention()
                 // The agent is blocked waiting for the answer; it is not "busy" thinking.
                 current = null
                 val body =

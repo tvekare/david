@@ -150,6 +150,16 @@ class MainActivity : ComponentActivity() {
                             initialAgent = null,
                             scope = lifecycleScope,
                             onSwitch = { p -> pendingSwitch = p },
+                            onAttention = {
+                                if (path != currentKey) {
+                                    Notifications.finished(
+                                        this@MainActivity,
+                                        "Needs your answer",
+                                        path,
+                                        sound = prefs.getBoolean(NOTIFY_SOUND, false),
+                                    )
+                                }
+                            },
                             onEnd = { engineGone() },
                             onSettled = {
                                 refreshSessions()
@@ -170,9 +180,6 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                         )
-                    (step as? Step.Ready)?.chat?.let { previous ->
-                        opened.startFrom(previous.bubbles.toList())
-                    }
                     opened.sessionKey = path
                     opened.show(Sessions.history(File(path)))
                     step = Step.Ready(opened)
@@ -461,7 +468,6 @@ class MainActivity : ComponentActivity() {
                                 },
                             ).also { next ->
                                 // The chat we are leaving stays on screen, handed over for the mix.
-                                (step as? Step.Ready)?.chat?.let { next.startFrom(it.bubbles.toList()) }
                                 openingSession?.let { path ->
                                     next.sessionKey = path
                                     val turns =
