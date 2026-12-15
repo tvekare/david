@@ -43,7 +43,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -82,6 +81,7 @@ fun App(
     onSkillsChanged: () -> Unit,
     onClearUndo: () -> Unit,
     onSaveKey: (String, String) -> Unit,
+    fetchModels: suspend (String) -> Result<List<Models.Item>>,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
     notifySound: Boolean,
@@ -261,6 +261,7 @@ fun App(
     if (keyDialog) {
         KeyDialog(
             onDismiss = { keyDialog = false },
+            fetchModels = fetchModels,
             onSave = { key, model ->
                 keyDialog = false
                 onSaveKey(key, model)
@@ -526,43 +527,4 @@ private fun SettingRow(
         Text(label, style = MaterialTheme.typography.bodyLarge)
         control()
     }
-}
-
-/** Two fields, because a key alone does not say which model to ask for. */
-@Composable
-private fun KeyDialog(
-    onDismiss: () -> Unit,
-    onSave: (String, String) -> Unit,
-) {
-    var key by remember { mutableStateOf("") }
-    var model by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("API key") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Paste your key. OpenRouter keys can also generate images, video and audio.")
-                OutlinedTextField(
-                    value = key,
-                    onValueChange = { key = it },
-                    label = { Text("key") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    value = model,
-                    onValueChange = { model = it },
-                    label = { Text("model, e.g. anthropic/claude-sonnet-4.5") },
-                    singleLine = true,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = key.isNotBlank() && model.isNotBlank(),
-                onClick = { onSave(key.trim(), model.trim()) },
-            ) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
 }
