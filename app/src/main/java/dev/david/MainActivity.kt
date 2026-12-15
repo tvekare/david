@@ -79,6 +79,7 @@ class MainActivity : ComponentActivity() {
     private var currentKey: String? = null
     private var openingSession: String? = null
     private var pendingSwitch by mutableStateOf<String?>(null)
+    private var foldersOpen by mutableStateOf(false)
 
     /** Drives the transcript fade for a switch; owned by the activity so the host can
      * fade out before rebooting and the composition can fade in after. */
@@ -230,6 +231,12 @@ class MainActivity : ComponentActivity() {
                                 onEnterToSend = ::applyEnterToSend,
                                 onSkillsChanged = ::refreshSessions,
                                 onSaveKey = ::saveKey,
+                                folders = folders,
+                                chosenFolders = chosen,
+                                foldersOpen = foldersOpen,
+                                onToggleFolder = ::toggle,
+                                onApplyFolders = ::applyFolders,
+                                onDismissFolders = { foldersOpen = false },
                                 fetchModels = { key ->
                                     withContext(Dispatchers.IO) { runCatching { Models.fetch(key) } }
                                 },
@@ -240,7 +247,6 @@ class MainActivity : ComponentActivity() {
                                 onNotifyFinished = ::applyNotifyFinished,
                                 notifySound = notifySound,
                                 onNotifySound = ::applyNotifySound,
-                                runnerBusy = { path -> runners[path]?.busy == true },
                             )
                     }
 
@@ -416,7 +422,12 @@ class MainActivity : ComponentActivity() {
     private fun editFolders() {
         folders = Roots.topLevel()
         chosen = Roots.read(filesDir).toSet()
-        step = Step.Folders
+        foldersOpen = true
+    }
+
+    private fun applyFolders() {
+        foldersOpen = false
+        save()
     }
 
     private fun save() {

@@ -1,4 +1,5 @@
 package dev.david
+
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -11,6 +12,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -53,8 +57,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * The drawer holds conversations, not abstractions: chats, then Settings at the bottom.
- * Settings is one flat page; skills get their own page because a list is read, not set.
+ * The drawer holds conversations, and Settings holds everything else. Two levels only:
+ * Settings is one page, and reading a skill is the single thing that opens separately.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -68,22 +72,33 @@ fun App(
     onSkillsChanged: () -> Unit,
     onConfirmUndo: () -> Unit,
     savedKey: String? = null,
-    onFolders: () -> Unit,
-    onSaveKey: (String, String) -> Unit,
-    fetchModels: suspend (String) -> Result<List<Models.Item>>,
-    notifyFinished: Boolean,
-    onNotifyFinished: (Boolean) -> Unit,
-    notifySound: Boolean,
-    onNotifySound: (Boolean) -> Unit,
-    runnerBusy: (String) -> Boolean = { false },
+    folders: List<String> = emptyList(),
+    chosenFolders: Set<String> = emptySet(),
+    foldersOpen: Boolean = false,
+    onToggleFolder: (String) -> Unit = {},
+    onApplyFolders: () -> Unit = {},
+    onDismissFolders: () -> Unit = {},
+    onFolders: () -> Unit = {},
+    onSaveKey: (String, String) -> Unit = { _, _ -> },
+    fetchModels: suspend (String) -> Result<List<Models.Item>> = { Result.success(emptyList()) },
+    notifyFinished: Boolean = false,
+    onNotifyFinished: (Boolean) -> Unit = {},
+    notifySound: Boolean = false,
+    onNotifySound: (Boolean) -> Unit = {},
     alpha: Float = 1f,
 ) {
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
+    var settings by remember { mutableStateOf(false) }
+    var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
+    var doomed by remember { mutableStateOf<Sessions.Item?>(null) }
+    var keyDialog by remember { mutableStateOf(false) }
+    var confirmUndo by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(false) }
     var importNote by remember { mutableStateOf<String?>(null) }
+
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
@@ -97,33 +112,20 @@ fun App(
             }
         }
 
-    var settings by remember { mutableStateOf(false) }
-    var skillList by remember { mutableStateOf(false) }
-    var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
-    var doomed by remember { mutableStateOf<Sessions.Item?>(null) }
-    var keyDialog by remember { mutableStateOf(false) }
-    var confirmUndo by remember { mutableStateOf(false) }
-
-    // Back walks out one screen at a time and only then leaves the app.
-    BackHandler(enabled = openSkill != null) { openSkill = null }
-    BackHandler(enabled = openSkill == null && skillList) { skillList = false }
-    BackHandler(enabled = openSkill == null && !skillList && settings) { settings = false }
-    // At the root, back opens the chat list instead of leaving the app.
-    BackHandler(enabled = openSkill == null && !skillList && !settings) {
-        scope.launch { drawer.open() }
-    }
-
     val depth =
         when {
-            openSkill != null -> 3
-            skillList -> 2
+            openSkill != null -> 2
             settings -> 1
             else -> 0
         }
 
+    // Back walks out one level and then opens the chat list, rather than leaving.
+    BackHandler(enabled = openSkill != null) { openSkill = null }
+    BackHandler(enabled = openSkill == null && settings) { settings = false }
+    BackHandler(enabled = openSkill == null && !settings) { scope.launch { drawer.open() } }
+
     ModalNavigationDrawer(
         drawerState = drawer,
-        // Behind the screens: no edge swipe once you are inside settings.
         gesturesEnabled = depth == 0,
         drawerContent = {
             ModalDrawerSheet {
@@ -137,7 +139,6 @@ fun App(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .animateItem()
                                     .combinedClickable(
                                         indication = null,
                                         interactionSource = remember { MutableInteractionSource() },
@@ -149,7 +150,11 @@ fun App(
                                     ),
                             ) {
                                 Text(
-                                    session.title,
+                                    if (chat.busy && chat.sessionKey == session.file.path) {
+                                        "• ${session.title}"
+                                    } else {
+                                        session.title
+                                    },
                                     modifier =
                                         Modifier
                                             .fillMaxWidth()
@@ -179,8 +184,6 @@ fun App(
                         )
                         IconButton(
                             onClick = {
-                                // Close first, then switch: the pane must not slide while the
-                                // screen behind it fades.
                                 scope.launch {
                                     drawer.close()
                                     settings = true
@@ -192,14 +195,6 @@ fun App(
             }
         },
     ) {
-        // Chat <-> settings crossfades; settings submenus slide in the direction you moved.
-        val depth =
-            when {
-                openSkill != null -> 3
-                skillList -> 2
-                settings -> 1
-                else -> 0
-            }
         AnimatedContent(
             modifier =
                 Modifier
@@ -207,53 +202,48 @@ fun App(
             targetState = depth,
             transitionSpec = {
                 if (initialState == 0 || targetState == 0) {
-                    fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(140))
+                    fadeIn(tween(200)) togetherWith fadeOut(tween(140))
                 } else if (targetState > initialState) {
-                    // The platform convention: the new page comes in from the right while the old
-                    // one leaves to the left, both over the same interval.
-                    slideInHorizontally(tween(260)) { it } togetherWith
-                        slideOutHorizontally(tween(260)) { -it / 3 }
+                    slideInHorizontally(tween(240)) { it } togetherWith
+                        slideOutHorizontally(tween(240)) { -it / 3 }
                 } else {
-                    slideInHorizontally(tween(260)) { -it / 3 } togetherWith
-                        slideOutHorizontally(tween(260)) { it }
+                    slideInHorizontally(tween(240)) { -it / 3 } togetherWith
+                        slideOutHorizontally(tween(240)) { it }
                 }
             },
             label = "screens",
         ) { level ->
             when (level) {
-                3 ->
+                2 ->
                     openSkill?.let { skill ->
                         SkillScreen(skill) { openSkill = null }
                     }
-                2 ->
-                    SkillsScreen(
-                        skills = skills,
-                        note = importNote,
-                        onOpen = { openSkill = it },
-                        onImport = { importing = true },
-                        onBack = { skillList = false },
-                    )
+
                 1 ->
                     SettingsScreen(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         skills = skills,
-                        onSkills = { skillList = true },
+                        onSkills = { importing = true },
                         onOpenSkill = { openSkill = it },
-                        savedKey = savedKey,
                         onFolders = onFolders,
+                        onConfirmUndo = { confirmUndo = true },
                         onKey = { keyDialog = true },
+                        savedKey = savedKey,
                         notifyFinished = notifyFinished,
                         onNotifyFinished = onNotifyFinished,
                         notifySound = notifySound,
                         onNotifySound = onNotifySound,
-                        onConfirmUndo = { confirmUndo = true },
                         onBack = { settings = false },
                     )
-                else ->
-                    ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
+
+                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
             }
         }
+    }
+
+    if (foldersOpen) {
+        FoldersDialog(folders, chosenFolders, onToggleFolder, onApplyFolders, onDismissFolders)
     }
 
     if (confirmUndo) {
@@ -269,9 +259,7 @@ fun App(
                     },
                 ) { Text("Clear") }
             },
-            dismissButton = {
-                TextButton(onClick = { confirmUndo = false }) { Text("Cancel") }
-            },
+            dismissButton = { TextButton(onClick = { confirmUndo = false }) { Text("Cancel") } },
         )
     }
 
@@ -279,15 +267,15 @@ fun App(
         KeyDialog(
             onDismiss = { keyDialog = false },
             savedKey = savedKey,
-            fetchModels = fetchModels,
             onSave = { key, model ->
                 keyDialog = false
                 onSaveKey(key, model)
             },
+            fetchModels = fetchModels,
         )
     }
 
-    doomed?.let { session ->
+    if (doomed != null) {
         AlertDialog(
             onDismissRequest = { doomed = null },
             title = { Text("Delete this chat?") },
@@ -295,7 +283,7 @@ fun App(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        session.file.delete()
+                        doomed?.file?.delete()
                         doomed = null
                         onSkillsChanged()
                     },
@@ -311,9 +299,9 @@ fun App(
             title = { Text("Add a skill?") },
             text = {
                 Text(
-                    "A skill is instructions written by someone else, and david will follow " +
-                        "them: only add one you trust. Ask david for a job you will want repeated, " +
-                        "and it writes the skill.",
+                    "A skill is instructions written by someone else, and david will follow them: " +
+                        "only add one you trust. Ask david for a job you will want repeated, and it " +
+                        "writes the skill.",
                 )
             },
             confirmButton = {
@@ -324,9 +312,53 @@ fun App(
                     },
                 ) { Text("Choose file") }
             },
-            dismissButton = {
-                TextButton(onClick = { importing = false }) { Text("Cancel") }
-            },
+            dismissButton = { TextButton(onClick = { importing = false }) { Text("Cancel") } },
         )
     }
+
+    importNote?.let { note ->
+        AlertDialog(
+            onDismissRequest = { importNote = null },
+            text = { Text(note) },
+            confirmButton = { TextButton(onClick = { importNote = null }) { Text("Fine") } },
+        )
+    }
+}
+
+/** The same shape as the API key dialog: a list, then Cancel or Apply. No page, no back arrow. */
+@Composable
+private fun FoldersDialog(
+    folders: List<String>,
+    chosen: Set<String>,
+    onToggle: (String) -> Unit,
+    onApply: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Folders it can see") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                items(folders) { path ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) { onToggle(path) }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = chosen.contains(path), onCheckedChange = { onToggle(path) })
+                        Text(Roots.nameOf(path), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = chosen.isNotEmpty(), onClick = onApply) { Text("Apply") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
