@@ -13,10 +13,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
-const IMAGE_MODEL = "google/gemini-3.1-flash-image";
-const AUDIO_MODEL = "elevenlabs/eleven-v3";
+const IMAGE_MODEL = process.env.DAVID_MODEL_IMAGE || "google/gemini-3.1-flash-image";
+const AUDIO_MODEL = process.env.DAVID_MODEL_AUDIO || "elevenlabs/eleven-v3";
 const AUDIO_VOICE = "george";
-const MUSIC_MODEL = "google/lyria-3-clip-preview";
+const MUSIC_MODEL = process.env.DAVID_MODEL_MUSIC || "google/lyria-3-clip-preview";
 const ORIGIN = "https://openrouter.ai";
 
 const FIRST_TIME_NOTE =
@@ -187,7 +187,7 @@ function wav(pcm, rate = 24000, channels = 1) {
 	return Buffer.concat([header, pcm]);
 }
 
-const VIDEO_MODEL = "google/veo-3.1-fast";
+const VIDEO_MODEL = process.env.DAVID_MODEL_VIDEO || "google/veo-3.1-fast";
 
 /**
  * Video is a job, not a request: submitting returns a polling URL, and the ledger polls it.

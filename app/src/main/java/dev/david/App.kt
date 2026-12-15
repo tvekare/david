@@ -73,6 +73,7 @@ fun App(
     onConfirmUndo: () -> Unit,
     savedKey: String? = null,
     savedModel: String? = null,
+    savedMedia: MediaSelection = MediaSelection(),
     folders: List<String> = emptyList(),
     chosenFolders: Set<String> = emptySet(),
     foldersOpen: Boolean = false,
@@ -80,7 +81,7 @@ fun App(
     onApplyFolders: () -> Unit = {},
     onDismissFolders: () -> Unit = {},
     onFolders: () -> Unit = {},
-    onSaveKey: (String, String) -> Unit = { _, _ -> },
+    onSaveKey: (String, String, MediaSelection) -> Unit = { _, _, _ -> },
     fetchModels: suspend (String) -> Result<List<Models.Item>> = { Result.success(emptyList()) },
     notifyFinished: Boolean = false,
     onNotifyFinished: (Boolean) -> Unit = {},
@@ -270,9 +271,10 @@ fun App(
             onDismiss = { keyDialog = false },
             savedKey = savedKey,
             savedModel = savedModel,
-            onSave = { key, model ->
+            savedMedia = savedMedia,
+            onSave = { key, model, media ->
                 keyDialog = false
-                onSaveKey(key, model)
+                onSaveKey(key, model, media)
             },
             fetchModels = fetchModels,
         )

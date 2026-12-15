@@ -71,6 +71,7 @@ class MainActivity : ComponentActivity() {
     private var notifySound by mutableStateOf(false)
     private var savedKey by mutableStateOf<String?>(null)
     private var savedModel by mutableStateOf<String?>(null)
+    private var savedMedia by mutableStateOf(MediaSelection())
     private var watching = false
     private var openSession: String? = null
 
@@ -98,6 +99,13 @@ class MainActivity : ComponentActivity() {
         migratePlainKey()
         savedKey = secret.apiKey
         savedModel = secret.model
+        savedMedia =
+            MediaSelection(
+                image = secret.media("image") ?: MediaSelection.DEFAULT_IMAGE,
+                audio = secret.media("audio") ?: MediaSelection.DEFAULT_AUDIO,
+                music = secret.media("music") ?: MediaSelection.DEFAULT_MUSIC,
+                video = secret.media("video") ?: MediaSelection.DEFAULT_VIDEO,
+            )
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -246,6 +254,7 @@ class MainActivity : ComponentActivity() {
                                 onConfirmUndo = ::clearUndo,
                                 savedKey = savedKey,
                                 savedModel = savedModel,
+                                savedMedia = savedMedia,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
@@ -350,11 +359,17 @@ class MainActivity : ComponentActivity() {
     private fun saveKey(
         key: String,
         model: String,
+        media: MediaSelection,
     ) {
         secret.apiKey = key
         secret.model = model
+        secret.setMedia("image", media.image)
+        secret.setMedia("audio", media.audio)
+        secret.setMedia("music", media.music)
+        secret.setMedia("video", media.video)
         savedKey = key
         savedModel = model
+        savedMedia = media
         agent?.close()
         agent = null
         bootedFor = null
@@ -525,7 +540,7 @@ class MainActivity : ComponentActivity() {
         val apiKey = secret.apiKey ?: return Outcome.Problem(NO_OPTS)
         val model = secret.model ?: return Outcome.Problem(NO_OPTS)
 
-        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, openSession)
+        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, openSession, savedMedia)
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a

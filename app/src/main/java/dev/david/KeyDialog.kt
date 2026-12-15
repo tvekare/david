@@ -36,7 +36,8 @@ fun KeyDialog(
     onDismiss: () -> Unit,
     savedKey: String? = null,
     savedModel: String? = null,
-    onSave: (String, String) -> Unit,
+    savedMedia: MediaSelection = MediaSelection(),
+    onSave: (String, String, MediaSelection) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
 ) {
     val scope = rememberCoroutineScope()
@@ -46,6 +47,11 @@ fun KeyDialog(
     var models by remember { mutableStateOf<List<Models.Item>>(emptyList()) }
     var chosen by remember { mutableStateOf<Models.Item?>(null) }
     var expanded by remember { mutableStateOf(false) }
+    var image by remember { mutableStateOf(savedMedia.image) }
+    var audio by remember { mutableStateOf(savedMedia.audio) }
+    var music by remember { mutableStateOf(savedMedia.music) }
+    var video by remember { mutableStateOf(savedMedia.video) }
+    val openRouter = key.trim().startsWith("sk-or-v1-")
 
     // A key that is already stored should say so, and offer its models without retyping.
     LaunchedEffect(savedKey) {
@@ -99,6 +105,14 @@ fun KeyDialog(
 
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
+                if (openRouter) {
+                    Text("Media models", style = MaterialTheme.typography.labelLarge)
+                    MediaField("images", image, { image = it })
+                    MediaField("speech", audio, { audio = it })
+                    MediaField("music", music, { music = it })
+                    MediaField("video", video, { video = it })
+                }
+
                 if (models.isNotEmpty()) {
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
@@ -144,9 +158,32 @@ fun KeyDialog(
         confirmButton = {
             TextButton(
                 enabled = chosen != null,
-                onClick = { chosen?.let { onSave(key.trim(), it.id) } },
+                onClick = {
+                    chosen?.let {
+                        onSave(
+                            key.trim(),
+                            it.id,
+                            MediaSelection(image, audio, music, video),
+                        )
+                    }
+                },
             ) { Text("Use this") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun MediaField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
     )
 }

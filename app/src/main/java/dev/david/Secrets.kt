@@ -35,6 +35,15 @@ class Secrets(
         get() = prefs.getString(MODEL, null)?.takeIf { it.isNotBlank() }
         set(value) = prefs.edit().putString(MODEL, value).apply()
 
+    fun media(role: String): String? = prefs.getString("media_$role", null)?.takeIf { it.isNotBlank() }
+
+    fun setMedia(
+        role: String,
+        value: String?,
+    ) {
+        prefs.edit().putString("media_$role", value).apply()
+    }
+
     private companion object {
         const val KEY = "api_key"
         const val MODEL = "model"
