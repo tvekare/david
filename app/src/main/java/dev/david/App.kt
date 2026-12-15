@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -39,7 +40,6 @@ import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +86,9 @@ fun App(
     notifySound: Boolean = false,
     onNotifySound: (Boolean) -> Unit = {},
 ) {
-    val drawer = rememberDrawerState(DrawerValue.Closed)
+    // Not saved across launches: a drawer left open when the app died would otherwise
+    // reopen over the conversation it was covering.
+    val drawer = remember { DrawerState(DrawerValue.Closed) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
