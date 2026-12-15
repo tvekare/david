@@ -281,16 +281,20 @@ export default function (pi) {
 	const roots = parseRoots(process.env.DAVID_ROOTS);
 	const dir = undoDir();
 
-	// One approval covers the same action repeated in quick succession: a batch that
-	// touches twenty files is one decision, not twenty.
+// One approval covers the same action repeated within a turn: a batch that touches twenty
+	// files is one decision, not twenty, however long the batch takes.
 	const approved = new Map();
-	const APPROVAL_MS = 120_000;
 
 	const signature = (decision) =>
 		`${decision.confirm.title}|${decision.paths.slice().sort().join(",")}`;
 
 	pi.on("session_start", async () => {
 		await sweep(dir);
+	});
+
+	// A new turn is a new decision: approvals never leak from one request to the next.
+	pi.on("turn_start", async () => {
+		approved.clear();
 	});
 
 	pi.on("tool_call", async (event, ctx) => {
@@ -300,15 +304,14 @@ export default function (pi) {
 
 		if (decision?.confirm) {
 			const key = signature(decision);
-			const earlier = approved.get(key) ?? 0;
-			if (Date.now() - earlier < APPROVAL_MS) return undefined;
+			if (approved.has(key)) return undefined;
 
 			if (!ctx.hasUI) {
 				return { block: true, reason: "I need to ask you about this first, and I can't right now." };
 			}
 			const ok = await ctx.ui.confirm(decision.confirm.title, decision.confirm.message);
 			if (!ok) return { block: true, reason: "You said no, so I stopped." };
-			approved.set(key, Date.now());
+			approved.set(key, true);
 
 			// Approved. Make it reversible before it happens, or don't do it.
 			const saved = await snapshot(decision.paths, dir);
