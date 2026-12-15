@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
     private var notifySound by mutableStateOf(false)
+    private var resumed = false
     private var openSession: String? = null
 
     /** One runner per conversation, kept alive while it is working. */
@@ -263,6 +264,7 @@ class MainActivity : ComponentActivity() {
             }
             else -> {
                 refreshSessions()
+                resumeUnfinished()
                 load(roots)
             }
         }
@@ -338,6 +340,26 @@ class MainActivity : ComponentActivity() {
             Thread.sleep(50)
         }
         return null
+    }
+
+    /** Sweep at app start: pick up any job a kill left unfinished. */
+    private fun resumeUnfinished() {
+        if (resumed) return
+        resumed = true
+        lifecycleScope.launch {
+            val pending = withContext(Dispatchers.IO) { Jobs.unfinished(filesDir) }
+            for ((file, job) in pending) {
+                val done = Jobs.run(filesDir, file, job)
+                val left = done.remaining.size
+                Notifications.finished(
+                    this@MainActivity,
+                    if (left == 0) "Finished picking up where it stopped" else "Stopped again with  left",
+                    job.session ?: job.id,
+                    sound = false,
+                )
+                refreshSessions()
+            }
+        }
     }
 
     private fun refreshSessions() {

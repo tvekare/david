@@ -15,6 +15,8 @@ import java.io.File
 object Ledger {
     data class Job(
         val id: String,
+        /** The conversation this job belongs to, so resume can say where it came from. */
+        val session: String? = null,
         val argv: List<String>,
         val dir: String,
         val items: List<String>,
@@ -30,6 +32,7 @@ object Ledger {
             val o = JSONObject(file.readText())
             Job(
                 id = o.getString("id"),
+                session = o.optString("session").takeIf { it.isNotEmpty() },
                 argv = o.getJSONArray("argv").toStringList(),
                 dir = o.getString("dir"),
                 items = o.getJSONArray("items").toStringList(),
@@ -45,6 +48,7 @@ object Ledger {
         val o =
             JSONObject()
                 .put("id", job.id)
+                .put("session", job.session ?: "")
                 .put("argv", JSONArray(job.argv))
                 .put("dir", job.dir)
                 .put("items", JSONArray(job.items))
