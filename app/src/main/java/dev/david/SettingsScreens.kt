@@ -40,8 +40,8 @@ fun SettingsScreen(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkills: () -> Unit,
-    onClearUndo: () -> Unit,
     onFolders: () -> Unit,
+    onConfirmUndo: () -> Unit,
     onKey: () -> Unit,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
@@ -100,7 +100,7 @@ fun SettingsScreen(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = onClearUndo,
+                        onClick = onConfirmUndo,
                     ).padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,

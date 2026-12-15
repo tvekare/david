@@ -66,7 +66,7 @@ fun App(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
-    onClearUndo: () -> Unit,
+    onConfirmUndo: () -> Unit,
     onFolders: () -> Unit,
     onSaveKey: (String, String) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
@@ -101,6 +101,7 @@ fun App(
     var openSkill by remember { mutableStateOf<Skills.Item?>(null) }
     var doomed by remember { mutableStateOf<Sessions.Item?>(null) }
     var keyDialog by remember { mutableStateOf(false) }
+    var confirmUndo by remember { mutableStateOf(false) }
 
     // Back walks out one screen at a time and only then leaves the app.
     BackHandler(enabled = openSkill != null) { openSkill = null }
@@ -232,7 +233,7 @@ fun App(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
-                        onClearUndo = onClearUndo,
+                        onConfirmUndo = { confirmUndo = true },
                         onFolders = onFolders,
                         onKey = { keyDialog = true },
                         notifyFinished = notifyFinished,
@@ -245,6 +246,25 @@ fun App(
                     ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } }, alpha = alpha)
             }
         }
+    }
+
+    if (confirmUndo) {
+        AlertDialog(
+            onDismissRequest = { confirmUndo = false },
+            title = { Text("Clear undo cache?") },
+            text = { Text("This deletes the copies kept for undoing recent changes.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmUndo = false
+                        onConfirmUndo()
+                    },
+                ) { Text("Clear") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmUndo = false }) { Text("Cancel") }
+            },
+        )
     }
 
     if (keyDialog) {
