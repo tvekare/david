@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
     private var notifyFinished by mutableStateOf(false)
     private var notifySound by mutableStateOf(false)
     private var savedKey by mutableStateOf<String?>(null)
+    private var savedModel by mutableStateOf<String?>(null)
     private var watching = false
     private var openSession: String? = null
 
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
         notifySound = prefs.getBoolean(NOTIFY_SOUND, false)
         migratePlainKey()
         savedKey = secret.apiKey
+        savedModel = secret.model
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -243,6 +245,7 @@ class MainActivity : ComponentActivity() {
                                 },
                                 onConfirmUndo = ::clearUndo,
                                 savedKey = savedKey,
+                                savedModel = savedModel,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
@@ -351,6 +354,7 @@ class MainActivity : ComponentActivity() {
         secret.apiKey = key
         secret.model = model
         savedKey = key
+        savedModel = model
         agent?.close()
         agent = null
         bootedFor = null
