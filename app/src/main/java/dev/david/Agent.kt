@@ -27,6 +27,7 @@ class Agent(
     private val model: String,
     private val roots: List<String>,
     private val session: String? = null,
+    private val media: MediaSelection = MediaSelection(),
 ) : Closeable {
     // Exec'd from nativeLibraryDir, which is the only writable-adjacent path Android
     // still allows exec from on targetSdk 35. The filesDir fallback keeps the 28
@@ -136,6 +137,10 @@ class Agent(
             put("DAVID_ROOTS", roots.joinToString(":"))
             // The media tools read this rather than scraping argv.
             put("OPENROUTER_API_KEY", apiKey)
+            put("DAVID_MODEL_IMAGE", media.image)
+            put("DAVID_MODEL_AUDIO", media.audio)
+            put("DAVID_MODEL_MUSIC", media.music)
+            put("DAVID_MODEL_VIDEO", media.video)
             // Per-conversation choice of where generated media goes.
             put(
                 "DAVID_MEDIA_STATE",
