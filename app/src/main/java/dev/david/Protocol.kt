@@ -78,7 +78,8 @@ object Protocol {
                 }
             }
 
-            "tool_execution_start" -> Event.Working(wordFor(o.optString("toolName")))
+            "tool_execution_start" ->
+                Event.Working(wordFor(o.optString("toolName"), o.optJSONObject("input")))
 
             "agent_settled" -> Event.Settled
 
@@ -101,11 +102,18 @@ object Protocol {
     }
 }
 
-/** A tool name is jargon; the user gets a verb. */
-private fun wordFor(tool: String): String =
+/** A tool name is jargon; the user gets a verb and the thing it is acting on. */
+private fun wordFor(
+    tool: String,
+    input: org.json.JSONObject?,
+): String =
     when (tool) {
-        "bash" -> "running"
-        "read", "find", "grep", "ls" -> "looking"
+        "read", "ls", "find", "grep" -> "looking in " + containerName(input?.optString("path") ?: "")
+        "bash" -> {
+            val program = (input?.optString("command") ?: "").trim().split(Regex("\\s+")).firstOrNull()
+            val name = program?.substringAfterLast("/")?.takeIf { it.isNotBlank() && it != "cd" }
+            if (name == null) "running" else "running $name"
+        }
         "write", "edit" -> "writing"
         "make_image" -> "drawing"
         "make_audio" -> "recording"
@@ -116,3 +124,11 @@ private fun wordFor(tool: String): String =
         "set_media_location" -> "moving"
         else -> "working"
     }
+
+/** The folder a path names, as a person would say it. */
+private fun containerName(path: String): String {
+    if (path.isBlank()) return "your files"
+    val inside = path.substringAfter("/storage/emulated/0/", "")
+    if (inside.isNotBlank()) return inside.substringBefore('/')
+    return path.substringAfterLast('/').ifBlank { "your files" }
+}
