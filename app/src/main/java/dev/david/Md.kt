@@ -41,8 +41,8 @@ import org.intellij.markdown.parser.MarkdownParser
 @Composable
 fun MarkdownText(
     text: String,
-    style: TextStyle = MaterialTheme.typography.bodyMedium,
     modifier: Modifier = Modifier,
+    style: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
     val root =
         remember(text) {
@@ -123,7 +123,7 @@ private fun Block(
                             style = style,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        itemText(item, source, style)
+                        ItemText(item, source, style)
                     }
                 }
             }
@@ -144,7 +144,7 @@ private fun Block(
 }
 
 @Composable
-private fun itemText(
+private fun ItemText(
     item: ASTNode,
     source: String,
     style: TextStyle,
