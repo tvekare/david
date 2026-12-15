@@ -129,8 +129,9 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    // Fade the transcript out, swap it, fade the new one in from nothing.
-                    fade.animateTo(0f, tween(120))
+                    // Fade the transcript out, swap it, fade the new one in: replacing it in a
+                    // single frame is the cut every earlier attempt papered over.
+                    fade.animateTo(0f, tween(140))
 
                     // A runner that is already alive is reused. Switching back to a chat
                     // that is still working must never restart its engine.
@@ -138,7 +139,7 @@ class MainActivity : ComponentActivity() {
                     if (alive != null) {
                         currentKey = path
                         step = Step.Ready(alive)
-                        fade.animateTo(1f, tween(170))
+                        fade.animateTo(1f, tween(200))
                         pendingSwitch = null
                         return@LaunchedEffect
                     }
@@ -174,13 +175,13 @@ class MainActivity : ComponentActivity() {
                     opened.sessionKey = path
                     opened.show(Sessions.history(File(path)))
                     step = Step.Ready(opened)
+                    fade.animateTo(1f, tween(200))
 
                     runners[path] = opened
                     currentKey = path
                     enforceCap(keep = path)
                     openSession = path
                     bootedFor = null
-                    fade.animateTo(1f, tween(170))
 
                     val outcome = withContext(Dispatchers.IO) { boot(Roots.read(filesDir)) }
                     if (outcome is Outcome.Ready) opened.attach(outcome.agent)
