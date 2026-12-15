@@ -8,7 +8,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -81,9 +80,6 @@ class MainActivity : ComponentActivity() {
     private var pendingSwitch by mutableStateOf<String?>(null)
     private var foldersOpen by mutableStateOf(false)
 
-    /** Drives the transcript fade for a switch; owned by the activity so the host can
-     * fade out before rebooting and the composition can fade in after. */
-    private val fade = Animatable(1f)
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
 
@@ -130,9 +126,6 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
-                    // Fade the transcript out, swap it, fade the new one in: replacing it in a
-                    // single frame is the cut every earlier attempt papered over.
-                    fade.animateTo(0f, tween(140))
 
                     // A runner that is already alive is reused. Switching back to a chat
                     // that is still working must never restart its engine.
@@ -140,7 +133,6 @@ class MainActivity : ComponentActivity() {
                     if (alive != null) {
                         currentKey = path
                         step = Step.Ready(alive)
-                        fade.animateTo(1f, tween(200))
                         pendingSwitch = null
                         return@LaunchedEffect
                     }
@@ -183,7 +175,6 @@ class MainActivity : ComponentActivity() {
                     opened.sessionKey = path
                     opened.show(Sessions.history(File(path)))
                     step = Step.Ready(opened)
-                    fade.animateTo(1f, tween(200))
 
                     runners[path] = opened
                     currentKey = path
