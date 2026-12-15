@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 fun KeyDialog(
     onDismiss: () -> Unit,
     savedKey: String? = null,
+    savedModel: String? = null,
     onSave: (String, String) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
 ) {
@@ -55,7 +56,7 @@ fun KeyDialog(
             fetchModels(savedKey)
                 .onSuccess { list ->
                     models = list
-                    chosen = list.firstOrNull()
+                    chosen = list.firstOrNull { it.id == savedModel } ?: list.firstOrNull()
                 }.onFailure { error = it.message }
             loading = false
         }

@@ -72,6 +72,7 @@ fun App(
     onSkillsChanged: () -> Unit,
     onConfirmUndo: () -> Unit,
     savedKey: String? = null,
+    savedModel: String? = null,
     folders: List<String> = emptyList(),
     chosenFolders: Set<String> = emptySet(),
     foldersOpen: Boolean = false,
@@ -268,6 +269,7 @@ fun App(
         KeyDialog(
             onDismiss = { keyDialog = false },
             savedKey = savedKey,
+            savedModel = savedModel,
             onSave = { key, model ->
                 keyDialog = false
                 onSaveKey(key, model)
