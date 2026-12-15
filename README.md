@@ -1,40 +1,47 @@
 # david
 
-An attempt at a phone app that lets you do what you actually want, without arbitrary
-restrictions and without needing a computer, a terminal, or a developer environment
-somewhere else. It aims to be usable by anyone who can install an app, while still having
-the reach of a real toolkit underneath. That reach can grow: skills are plain files,
-listed and readable in Settings, and ones you are given can be imported there, so new
-abilities arrive without opening a terminal. When a job keeps recurring, the assistant can
-write it down as a skill itself.
+### A zero setup AI chat app with the toolchain and skills built in
 
-Built for requests like "convert these to mp3",
-"unzip that", "rename these photos by date", "edit this .docx", "grab that video", "pull
-the tables out of this PDF", "merge these two PDFs", "strip the location data off these
-screenshots". You paste an API key, choose which folders it may touch, and talk to it. If
-your key is from OpenRouter it can also make images, video and audio.
+This fills a gap. On one side are AI chat apps that cannot really do anything: they cannot open
+your files, run a conversion, or work through a folder of them. On the other side are full agentic
+developer setups, which are powerful but fussy to install and awkward to use on a phone every day.
 
-It isn't finished. A long running task can be left in the background to notify you when
-it's done, either by indicator within the app or with an android notification. The same goes
-for batch work: twenty archives to unzip, or a folder of videos to convert, is a list the app
-works through on its own, and if the phone kills it halfway it carries on from the file it
-reached. Resuming work that Android killed mid-task is designed but not built
-yet. The transcript stays quiet: no tool chips, no command lines, no progress bars, because
-the point is an assistant rather than a terminal with rounded corners.
+david sits between them. You connect a provider with an API key, and that is the whole setup. What
+you get is a chat that has the toolchain of a serious agent underneath, and can fetch extra tools
+when a job needs them. So it can stand in for a lot of small specialised apps: compressing and
+unpacking, converting media, handling documents, working through batches of files.
+
+## What it is for
+
+- **Convert media.** Video to audio, audio to another format, a folder of images resized for
+  sending. The conversion tools are already there.
+- **Download media.** Give it a link from a video site and it fetches the file, rather than handing
+  you a wall of command-line options.
+- **Compress and unpack.** Zip, tar, gzip. "Unpack everything in Downloads" is a sentence, not a
+  script.
+- **Documents.** Read a .docx, edit one, pull the tables out of a PDF, merge two PDFs, turn a
+  document into plain text.
+- **Batch work.** Rename photos by date, convert every file in a folder, work through twenty
+  archives. It keeps going if you leave, and picks up where it stopped if the phone kills it.
+- **Find and tidy.** What is eating my storage, which files are duplicates, where did that download
+  go.
+- **Generate media.** Images, speech and short music, if your key is from OpenRouter. Video renders
+  in the background and lands when it is ready.
+- **Skills.** When you ask for the same kind of job again, the app can write it down as a skill and
+  reuse it. You can read the skills you have, and add ones you were given.
 
 ## How it works
 
-The engine is [pi](https://github.com/earendil-works/pi), unmodified, running as an RPC
-subprocess: JSONL on stdin/stdout. There is no forked agent loop. The app is a client, plus
-the two things a client has to own:
+The engine is [pi](https://github.com/earendil-works/pi), unmodified, running as an RPC subprocess:
+JSONL on stdin/stdout. There is no forked agent loop. The app is a client, plus the two things a
+client has to own:
 
-- **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the
-  folders you granted, asks before anything destructive, and copies what it touched so
-  `put_it_back` can restore it. This is policy, not a sandbox, because the shell runs as the
-  same uid. That is why it is paired with undo rather than trusted on its own.
-- **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token
-  counts are dropped in `Protocol.decode`, so the plumbing cannot leak into the
-  conversation even by accident.
+- **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the folders you
+  granted, asks before anything destructive, and copies what it touched so `put_it_back` can restore
+  it. This is policy, not a sandbox, because the shell runs as the same uid. That is why it is paired
+  with undo rather than trusted on its own.
+- **The UI.** Transcript, one input, three dots. Tool calls, thinking, retries and token counts are
+  dropped in `Protocol.decode`, so the plumbing cannot leak into the conversation by accident.
 
 ## Packaging
 
@@ -46,10 +53,9 @@ Everything is frozen at build time; the repository holds no binaries.
 | pi's bundle, the interpreter, stdlib, ca roots | `runtime.zip` asset | data: read and `dlopen`ed, never executed |
 | the rest | files | `tools/fetch-runtime.sh` fetches it, pinned by sha256 |
 
-`./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into
-`runtime/`, which is gitignored. The app unpacks one zip on first launch and after each
-update into `filesDir`, then symlinks `usr/bin/{node,python3}` back into `jniLibs`. That is
-why exec through a symlink works where a copied binary would not.
+`./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into `runtime/`, which
+is gitignored. The app unpacks one zip on first launch and after each update into `filesDir`, then
+symlinks `usr/bin/{node,python3}` back into `jniLibs`.
 
 ## Run it
 
@@ -59,8 +65,6 @@ why exec through a symlink works where a copied binary would not.
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Grant All-files access, pick folders, then set your key in Settings → "API key and model".
-
-Same checks locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
-:app:lintDebug :app:assembleDebug`, plus `node --test "tools/*.test.js"`.
-
+Grant All-files access, pick folders, then enter your key in Settings. Same checks locally and in
+CI: `./gradlew spotlessCheck :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`, plus
+`node --test "tools/*.test.js"`.
