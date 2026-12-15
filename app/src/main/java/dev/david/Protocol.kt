@@ -109,11 +109,7 @@ private fun wordFor(
 ): String =
     when (tool) {
         "read", "ls", "find", "grep" -> "looking in " + containerName(input?.optString("path") ?: "")
-        "bash" -> {
-            val program = (input?.optString("command") ?: "").trim().split(Regex("\\s+")).firstOrNull()
-            val name = program?.substringAfterLast("/")?.takeIf { it.isNotBlank() && it != "cd" }
-            if (name == null) "running" else "running $name"
-        }
+        "bash" -> verbFor((input?.optString("command") ?: "").trim().split(Regex("\\s+")).firstOrNull())
         "write", "edit" -> "writing"
         "make_image" -> "drawing"
         "make_audio" -> "recording"
@@ -131,4 +127,27 @@ private fun containerName(path: String): String {
     val inside = path.substringAfter("/storage/emulated/0/", "")
     if (inside.isNotBlank()) return inside.substringBefore('/')
     return path.substringAfterLast('/').ifBlank { "your files" }
+}
+
+/** The first program in a command, as a verb the user would recognise. */
+private fun verbFor(word: String?): String {
+    val program = word?.substringAfterLast("/")?.takeIf { it.isNotBlank() && it != "cd" } ?: return "running"
+    return when (program) {
+        "unzip", "tar", "xz", "gunzip", "7z", "zstd" -> "unpacking"
+        "zip", "gzip" -> "packing"
+        "ffmpeg", "ffprobe", "convert", "magick" -> "converting"
+        "wget", "curl", "yt-dlp", "gallery-dl", "aria2c" -> "downloading"
+        "rm", "rmdir", "shred" -> "deleting"
+        "mv" -> "moving"
+        "cp" -> "copying"
+        "mkdir", "touch" -> "creating"
+        "grep", "rg", "find" -> "searching"
+        "sed", "awk", "perl" -> "editing"
+        "du", "df" -> "measuring"
+        "unrar", "rar", "p7zip" -> "unpacking"
+        "pdfunite", "pdftk", "qpdf" -> "merging"
+        "git" -> "tidying up"
+        "python", "python3", "node" -> "working through it"
+        else -> "running $program"
+    }
 }

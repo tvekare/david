@@ -282,6 +282,16 @@ class MainActivity : ComponentActivity() {
         agent?.close()
         agent = null
 
+        // Come back to where you were: newest session first, rather than a fresh empty chat.
+        if (currentKey == null && openSession == null) {
+            openSession =
+                Sessions
+                    .list(filesDir)
+                    .firstOrNull()
+                    ?.file
+                    ?.path
+        }
+
         when {
             !Roots.hasAllFiles() -> step = Step.Permission
             roots.isEmpty() -> {
