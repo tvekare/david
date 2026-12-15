@@ -359,6 +359,11 @@ class MainActivity : ComponentActivity() {
 
     /** At most two engines thinking at once; idle ones give up their process first. */
     private fun enforceCap(keep: String) {
+        // Idle runners are cheap to rebuild from their session file, so only the visible one is
+        // kept warm. Without this they accumulated, one per chat you had opened.
+        runners.forEach { (key, runner) ->
+            if (key != keep && !runner.busy) runner.shutdown()
+        }
         val busy = runners.filterValues { it.busy }
         if (busy.size <= MAX_BUSY) return
         val victims = busy.filterKeys { it != keep }.keys.toList()

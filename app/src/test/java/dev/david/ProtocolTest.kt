@@ -31,8 +31,16 @@ class ProtocolTest {
             Protocol.decode("""{"type":"tool_execution_start","toolName":"bash"}"""),
         )
         assertEquals(
-            Event.Working("looking"),
-            Protocol.decode("""{"type":"tool_execution_start","toolName":"grep"}"""),
+            Event.Working("looking in Download"),
+            Protocol.decode(
+                """{"type":"tool_execution_start","toolName":"grep","input":{"path":"/storage/emulated/0/Download/a.txt"}}""",
+            ),
+        )
+        assertEquals(
+            Event.Working("running unzip"),
+            Protocol.decode(
+                """{"type":"tool_execution_start","toolName":"bash","input":{"command":"unzip -o a.zip -d /storage/emulated/0/Download"}}""",
+            ),
         )
         // Still nothing for the end of a call: the word is replaced by the next one.
         assertNull(Protocol.decode("""{"type":"tool_execution_end","toolName":"bash"}"""))
