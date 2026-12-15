@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun KeyDialog(
     onDismiss: () -> Unit,
+    savedKey: String? = null,
     onSave: (String, String) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
 ) {
@@ -42,6 +44,21 @@ fun KeyDialog(
     var models by remember { mutableStateOf<List<Models.Item>>(emptyList()) }
     var chosen by remember { mutableStateOf<Models.Item?>(null) }
     var expanded by remember { mutableStateOf(false) }
+
+    // A key that is already stored should say so, and offer its models without retyping.
+    LaunchedEffect(savedKey) {
+        if (savedKey == null || key.isNotEmpty()) return@LaunchedEffect
+        key = savedKey
+        loading = true
+        scope.launch {
+            fetchModels(savedKey)
+                .onSuccess { list ->
+                    models = list
+                    chosen = list.firstOrNull()
+                }.onFailure { error = it.message }
+            loading = false
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,

@@ -67,6 +67,7 @@ fun App(
     onEnterToSend: (Boolean) -> Unit,
     onSkillsChanged: () -> Unit,
     onConfirmUndo: () -> Unit,
+    savedKey: String? = null,
     onFolders: () -> Unit,
     onSaveKey: (String, String) -> Unit,
     fetchModels: suspend (String) -> Result<List<Models.Item>>,
@@ -233,13 +234,14 @@ fun App(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         onSkills = { skillList = true },
-                        onConfirmUndo = { confirmUndo = true },
+                        savedKey = savedKey,
                         onFolders = onFolders,
                         onKey = { keyDialog = true },
                         notifyFinished = notifyFinished,
                         onNotifyFinished = onNotifyFinished,
                         notifySound = notifySound,
                         onNotifySound = onNotifySound,
+                        onConfirmUndo = { confirmUndo = true },
                         onBack = { settings = false },
                     )
                 else ->
@@ -270,6 +272,7 @@ fun App(
     if (keyDialog) {
         KeyDialog(
             onDismiss = { keyDialog = false },
+            savedKey = savedKey,
             fetchModels = fetchModels,
             onSave = { key, model ->
                 keyDialog = false

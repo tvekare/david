@@ -43,6 +43,7 @@ fun SettingsScreen(
     onFolders: () -> Unit,
     onConfirmUndo: () -> Unit,
     onKey: () -> Unit,
+    savedKey: String? = null,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
     notifySound: Boolean,
@@ -77,7 +78,10 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text("API key and model", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    if (savedKey == null) "API key and model" else "API key and model, saved",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
             }
             Row(
