@@ -5,3 +5,11 @@ local.properties
 .idea/
 .DS_Store
 /runtime/
+
+# runtime state produced on device or by a local run
+opts.json
+roots.json
+/sessions/
+/jobs/
+/undo/
+*.jwlibrary

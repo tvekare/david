@@ -29,8 +29,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Menu
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -79,7 +79,6 @@ fun ChatScreen(
     chat: Chat,
     enterToSend: Boolean,
     onMenu: () -> Unit,
-    alpha: Float = 1f,
 ) {
     Scaffold { inset ->
         Column(
@@ -88,12 +87,10 @@ fun ChatScreen(
                 .padding(inset)
                 .imePadding(),
         ) {
-            // Only the transcript fades: the composer is furniture and should stay put.
             Box(
                 Modifier
                     .weight(1f)
-                    .fillMaxWidth()
-                    .alpha(alpha),
+                    .fillMaxWidth(),
             ) {
                 Transcript(chat, chat.sessionKey)
                 // Text dissolves into the background instead of being cut off by the field.
@@ -119,8 +116,7 @@ private fun Transcript(
     chat: Chat,
     sessionKey: String,
 ) {
-    // Switching is faded by the host, exactly as the settings transition is: one alpha on the
-    // transcript. A second animation in here was fighting it.
+    // Switching is instant: the transcript belongs to its chat and is replaced with it.
     BubbleList(chat, chat.bubbles)
 }
 
@@ -358,7 +354,7 @@ private fun Composer(
                 enabled = chat.usable && chat.draft.isNotBlank() && !chat.busy,
                 modifier = Modifier.size(BUTTON_HEIGHT),
                 shape = MaterialTheme.shapes.large,
-            ) { Icon(Icons.Filled.Send, contentDescription = "Send") }
+            ) { Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send") }
         }
     }
 }
