@@ -237,7 +237,9 @@ fun App(
                     SettingsScreen(
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
+                        skills = skills,
                         onSkills = { skillList = true },
+                        onOpenSkill = { openSkill = it },
                         savedKey = savedKey,
                         onFolders = onFolders,
                         onKey = { keyDialog = true },

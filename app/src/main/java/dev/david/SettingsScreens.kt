@@ -27,6 +27,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,7 +40,9 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
+    skills: List<Skills.Item>,
     onSkills: () -> Unit,
+    onOpenSkill: (Skills.Item) -> Unit,
     onFolders: () -> Unit,
     onConfirmUndo: () -> Unit,
     onKey: () -> Unit,
@@ -124,19 +127,61 @@ fun SettingsScreen(
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)
             }
+            var skillsOpen by remember { mutableStateOf(false) }
+
             Row(
                 Modifier
                     .fillMaxWidth()
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = onSkills,
+                        onClick = { skillsOpen = !skillsOpen },
                     ).padding(horizontal = 20.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text("Skills", style = MaterialTheme.typography.bodyLarge)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+                Text(
+                    if (skillsOpen) "hide" else "show",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (skillsOpen) {
+                if (skills.isEmpty()) {
+                    Text(
+                        "Nothing here yet. Ask david for a job you keep repeating and it writes one.",
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    skills.forEach { skill ->
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                    onClick = { onOpenSkill(skill) },
+                                ).padding(start = 32.dp, end = 20.dp, top = 10.dp, bottom = 10.dp),
+                        ) {
+                            Text(skill.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                skill.description,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+                TextButton(
+                    onClick = onSkills,
+                    modifier = Modifier.padding(start = 20.dp),
+                ) { Text("Add one") }
             }
         }
     }
