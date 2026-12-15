@@ -135,6 +135,7 @@ cp tools/openssl.cnf "$OUT/assets/usr/openssl.cnf"
 mkdir -p "$OUT/assets/ext"
 cp tools/guard.js "$OUT/assets/ext/guard.js"
 cp tools/media.js "$OUT/assets/ext/media.js"
+cp tools/jobs.js "$OUT/assets/ext/jobs.js"
 
 # Trust store: prefer the host's, else fall back to curl's bundle. Not hash-pinned
 # on purpose — a stale CA bundle is a failure, not a security property.
