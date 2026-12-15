@@ -119,6 +119,8 @@ class Chat(
             // The send animation is over; only now may the answer start appearing.
             val arrived = gated ?: return@launch
             gated = null
+            status = heldWord
+            heldWord = null
             if (arrived.isNotEmpty()) {
                 current = Bubble(mine = false, arrived.toString()).also { bubbles += it }
             }
@@ -182,6 +184,9 @@ class Chat(
 
     /** Reply text that has arrived but must wait for the send animation to finish. */
     private var gated: StringBuilder? = null
+
+    /** A word that arrived while the send animation was still running. */
+    private var heldWord: String? = null
     private var settlePending = false
 
     fun send() {
@@ -221,7 +226,9 @@ class Chat(
                     }
                 b.text += e.text
             }
-            is Event.Working -> status = e.word
+            is Event.Working -> {
+                if (gated != null) heldWord = e.word else status = e.word
+            }
 
             Event.Settled -> {
                 if (gated != null) {

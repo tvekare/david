@@ -37,7 +37,7 @@ class ProtocolTest {
             ),
         )
         assertEquals(
-            Event.Working("running unzip"),
+            Event.Working("unpacking"),
             Protocol.decode(
                 """{"type":"tool_execution_start","toolName":"bash","input":{"command":"unzip -o a.zip -d /storage/emulated/0/Download"}}""",
             ),
