@@ -3,8 +3,8 @@
 ### A zero setup AI chat app with a full toolchain and skills built in
 
 The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
-open your files, run a conversion or work through a folder of them, and full agentic developer
-setups that can do all thet stuff, but are fussy to install and awkward to use for everyday tasks.
+open your files, perform operations on them, or even search the web, and full agentic developer
+setups that can do all thet stuff, but are annoying to install and awkward to use for everyday tasks.
 
 david sits between them. You connect a provider with an API key, and that is the whole setup. What
 you get is a chat that has the toolchain of a serious agent underneath, and can fetch extra tools
@@ -14,9 +14,9 @@ unpacking, converting media, handling documents, working through batches of file
 With great power comes great responsibility. This hands an agent real power over your phone: it can
 delete, overwrite and run commands anywhere inside the folders you have granted it. There is an undo
 feature that automatically backs up files before destructive actions, but there's no guarantee, so
-read what it is asking before you agree.
+read what it's asking before you agree.
 
-## What it is for
+## What it's for
 
 - **Convert media.** Video to audio, audio to another format, a folder of images resized for
   sending. The conversion tools are already there.

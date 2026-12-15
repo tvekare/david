@@ -142,7 +142,7 @@ private fun BubbleList(
                 visible = chat.busy,
                 enter = fadeIn(tween(300)),
                 exit = fadeOut(tween(200)),
-            ) { Thinking() }
+            ) { Thinking(chat.status) }
         }
     }
 
@@ -269,7 +269,7 @@ fun Preparing() {
 
 /** The only sign of activity: three dots. Never a command, never a progress bar. */
 @Composable
-private fun Thinking() {
+private fun Thinking(word: String? = null) {
     val transition = rememberInfiniteTransition(label = "thinking")
     val a by transition.animateFloat(
         initialValue = 0.25f,
@@ -278,7 +278,7 @@ private fun Thinking() {
         label = "alpha",
     )
     Text(
-        "• • •",
+        if (word == null) "• • •" else "• • • $word",
         modifier = Modifier.alpha(a),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
