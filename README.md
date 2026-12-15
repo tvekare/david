@@ -14,9 +14,11 @@ the tables out of this PDF", "merge these two PDFs", "strip the location data of
 screenshots". You paste an API key, choose which folders it may touch, and talk to it. If
 your key is from OpenRouter it can also make images, video and audio.
 
-It isn't finished, and some of it is rough. A long running task can be left in the
-background to notify you when it's done, either by indicator within the app or with an
-android notification. Resuming work that Android killed mid-task is designed but not built
+It isn't finished. A long running task can be left in the background to notify you when
+it's done, either by indicator within the app or with an android notification. The same goes
+for batch work: twenty archives to unzip, or a folder of videos to convert, is a list the app
+works through on its own, and if the phone kills it halfway it carries on from the file it
+reached. Resuming work that Android killed mid-task is designed but not built
 yet. The transcript stays quiet: no tool chips, no command lines, no progress bars, because
 the point is an assistant rather than a terminal with rounded corners.
 
@@ -62,9 +64,3 @@ Grant All-files access, pick folders, then set your key in Settings → "API key
 Same checks locally and in CI: `./gradlew spotlessCheck :app:testDebugUnitTest
 :app:lintDebug :app:assembleDebug`, plus `node --test "tools/*.test.js"`.
 
-## Where it is rough
-
-Switching conversations restarts the engine on that session's file and draws the transcript
-from the JSONL, because `switch_session` never answers on this engine. Parallel chats and
-notifications exist but are new. The job ledger for resuming a killed task, the media tools,
-and undo-cache settings are still to come. [LATER.md](LATER.md) has the details.
