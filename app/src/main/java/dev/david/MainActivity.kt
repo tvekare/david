@@ -208,6 +208,9 @@ class MainActivity : ComponentActivity() {
                                 onEnterToSend = ::applyEnterToSend,
                                 onSkillsChanged = ::refreshSessions,
                                 onSaveKey = ::saveKey,
+                                fetchModels = { key ->
+                                    withContext(Dispatchers.IO) { runCatching { Models.fetch(key) } }
+                                },
                                 onClearUndo = ::clearUndo,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
