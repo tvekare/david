@@ -105,15 +105,14 @@ fun KeyDialog(
 
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-                if (openRouter) {
-                    Text("Media models", style = MaterialTheme.typography.labelLarge)
-                    MediaField("images", image, { image = it })
-                    MediaField("speech", audio, { audio = it })
-                    MediaField("music", music, { music = it })
-                    MediaField("video", video, { video = it })
-                }
-
                 if (models.isNotEmpty()) {
+                    if (openRouter) {
+                        Text("Media models", style = MaterialTheme.typography.labelLarge)
+                        MediaPicker("images", "image", models, image) { image = it }
+                        MediaPicker("speech", "audio", models, audio) { audio = it }
+                        MediaPicker("music", "audio", models, music) { music = it }
+                        MediaPicker("video", "video", models, video) { video = it }
+                    }
                     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
                         OutlinedTextField(
                             value = chosen?.name.orEmpty(),
@@ -173,17 +172,49 @@ fun KeyDialog(
     )
 }
 
+/** Only the models that can actually produce this kind of media, plus whatever is set now. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MediaField(
+private fun MediaPicker(
     label: String,
+    output: String,
+    models: List<Models.Item>,
     value: String,
     onChange: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
-        label = { Text(label) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    var open by remember { mutableStateOf(false) }
+    val choices = models.filter { it.outputs.contains(output) }.distinctBy { it.id }
+    val known = choices.any { it.id == value }
+
+    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = open) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .menuAnchor(MenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (!known) {
+                DropdownMenuItem(
+                    text = { Text(value, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = { open = false },
+                )
+            }
+            choices.forEach { item ->
+                DropdownMenuItem(
+                    text = { Text(item.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                    onClick = {
+                        onChange(item.id)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
 }
