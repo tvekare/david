@@ -212,6 +212,11 @@ class Chat(
         agent?.newSession()
     }
 
+    /** Tell the engine what happened while it was not running, so its next turn has context. */
+    fun tell(text: String) {
+        agent?.takeIf { usable && !busy }?.prompt(text)
+    }
+
     /** A line from the app itself, not the model: used when a resumed job finishes. */
     fun note(text: String) {
         bubbles += Bubble(mine = false, text, initialReveal = false)

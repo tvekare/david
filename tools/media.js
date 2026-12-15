@@ -187,6 +187,49 @@ function wav(pcm, rate = 24000, channels = 1) {
 	return Buffer.concat([header, pcm]);
 }
 
+const VIDEO_MODEL = "google/veo-3.1-fast";
+
+/**
+ * Video is a job, not a request: submitting returns a polling URL, and the ledger polls it.
+ * A twenty minute render would otherwise hold a turn open for twenty minutes and die with it.
+ */
+export async function submitVideo(prompt, model = VIDEO_MODEL) {
+	const key = process.env.OPENROUTER_API_KEY;
+	if (!key) throw new Error("This needs an OpenRouter key.");
+	const jobs = process.env.DAVID_JOBS;
+	if (!jobs) throw new Error("This install cannot queue background work.");
+
+	const response = await fetch(`${ORIGIN}/api/v1/videos`, {
+		method: "POST",
+		headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+		body: JSON.stringify({ model, prompt }),
+	});
+	const submitted = await response.json();
+	if (!response.ok) throw new Error(`Video request failed (${response.status})`);
+	const polling = submitted?.polling_url;
+	if (typeof polling !== "string") throw new Error("OpenRouter did not return a polling URL.");
+
+	const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+	const staging = join(jobs, "staging", id);
+	await mkdir(staging, { recursive: true });
+	const dir = await targetDir();
+	await mkdir(dir, { recursive: true });
+
+	const name = "clip.mp4";
+	const job = {
+		id,
+		session: process.env.DAVID_SESSION ?? "",
+		argv: [process.execPath, join(import.meta.dirname, "poll-video.js"), polling, join(staging, "{}")],
+		dir,
+		items: [name],
+		done: [],
+		staging,
+	};
+	await mkdir(jobs, { recursive: true });
+	await writeFile(join(jobs, `${id}.json`), JSON.stringify(job));
+	return { id, dir };
+}
+
 export default function (pi) {
 	pi.registerTool({
 		name: "make_image",
@@ -244,6 +287,34 @@ export default function (pi) {
 			return { content: [{ type: "text", text }], details: { path, firstTime } };
 		},
 	});
+
+	if (process.env.DAVID_JOBS) {
+		pi.registerTool({
+			name: "make_video",
+			label: "Make a video",
+			description: "Generate a short video from a description. It renders in the background and lands when it is ready.",
+			parameters: {
+				type: "object",
+				properties: {
+					prompt: { type: "string", description: "What the video should show and how it should move" },
+				},
+				required: ["prompt"],
+				additionalProperties: false,
+			},
+			async execute(_id, params) {
+				const { dir } = await submitVideo(params.prompt);
+				return {
+					content: [
+						{
+							type: "text",
+							text: `Started the video. It renders in the background and will appear in ${dir} when it is ready; you can close the app meanwhile.`,
+						},
+					],
+					details: { dir },
+				};
+			},
+		});
+	}
 
 	pi.registerTool({
 		name: "set_media_location",
