@@ -12,6 +12,8 @@ object Models {
     data class Item(
         val id: String,
         val name: String,
+        /** What the model can produce, from architecture.output_modalities. */
+        val outputs: Set<String> = emptySet(),
     )
 
     fun fetch(apiKey: String): List<Item> {
@@ -32,7 +34,16 @@ object Models {
                 val model = data.optJSONObject(i) ?: return@mapNotNull null
                 val id = model.optString("id")
                 if (id.isBlank()) return@mapNotNull null
-                Item(id, model.optString("name").ifBlank { id })
+                Item(
+                    id,
+                    model.optString("name").ifBlank { id },
+                    outputs =
+                        model
+                            .optJSONObject("architecture")
+                            ?.optJSONArray("output_modalities")
+                            ?.let { arr -> (0 until arr.length()).map { arr.optString(it) }.toSet() }
+                            ?: emptySet(),
+                )
             }
         } finally {
             connection.disconnect()
