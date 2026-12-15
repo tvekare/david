@@ -212,6 +212,11 @@ class Chat(
         agent?.newSession()
     }
 
+    /** A line from the app itself, not the model: used when a resumed job finishes. */
+    fun note(text: String) {
+        bubbles += Bubble(mine = false, text, initialReveal = false)
+    }
+
     /** Reopening is the host's job: it restarts the engine on that file. */
     fun open(path: String) = onSwitch(path)
 

@@ -351,9 +351,19 @@ class MainActivity : ComponentActivity() {
             for ((file, job) in pending) {
                 val done = Jobs.run(filesDir, file, job)
                 val left = done.remaining.size
+                (step as? Step.Ready)
+                    ?.chat
+                    ?.takeIf { currentKey == (job.session ?: currentKey) }
+                    ?.note(
+                        if (left == 0) {
+                            "Picked up where the interrupted job stopped and finished it."
+                        } else {
+                            "Tried the interrupted job again and left $left for next time."
+                        },
+                    )
                 Notifications.finished(
                     this@MainActivity,
-                    if (left == 0) "Finished picking up where it stopped" else "Stopped again with  left",
+                    if (left == 0) "Finished picking up where it stopped" else "Stopped again with $left left",
                     job.session ?: job.id,
                     sound = false,
                 )
