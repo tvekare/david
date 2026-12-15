@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="108" height="108" role="img" aria-label="david">
+  <title>david</title>
+  <!-- A sling in motion: one arc, one stone. Nothing drawn literally. -->
+  <path d="M30 70 C34 44 52 26 70 26" fill="none" stroke="#4F5D2A" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="70" cy="26" r="6.5" fill="#4F5D2A"/>
+</svg>

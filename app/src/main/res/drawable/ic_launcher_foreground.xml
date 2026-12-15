@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A sling in motion: one arc, one stone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <path
+        android:pathData="M30,70 C34,44 52,26 70,26"
+        android:strokeColor="#4F5D2A"
+        android:strokeWidth="7"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M70,19.5 a6.5,6.5 0 1,0 0.01,0 z"
+        android:fillColor="#4F5D2A" />
+</vector>
