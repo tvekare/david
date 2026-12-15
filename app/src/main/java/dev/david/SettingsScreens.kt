@@ -79,7 +79,7 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    if (savedKey == null) "API key and model" else "API key and model, saved",
+                    "API key and model",
                     style = MaterialTheme.typography.bodyLarge,
                 )
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
