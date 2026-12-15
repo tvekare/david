@@ -209,7 +209,16 @@ class MainActivity : ComponentActivity() {
                 ) {
                     when (val current = step) {
                         Step.Permission -> AskForFiles { Roots.requestAllFiles(this@MainActivity) }
-                        Step.Folders -> ChooseFolders(folders, chosen, ::toggle, ::save)
+                        Step.Folders ->
+                            ChooseFolders(
+                                folders = folders,
+                                chosen = chosen,
+                                onToggle = ::toggle,
+                                onDone = ::save,
+                                onBack = {
+                                    currentKey?.let { key -> runners[key] }?.let { step = Step.Ready(it) }
+                                },
+                            )
                         Step.Loading -> Unit
                         is Step.Ready ->
                             App(

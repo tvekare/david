@@ -201,19 +201,21 @@ fun App(
                 else -> 0
             }
         AnimatedContent(
-            modifier = Modifier.background(MaterialTheme.colorScheme.background),
+            modifier =
+                Modifier
+                    .background(MaterialTheme.colorScheme.background),
             targetState = depth,
             transitionSpec = {
                 if (initialState == 0 || targetState == 0) {
                     fadeIn(tween(220, delayMillis = 90)) togetherWith fadeOut(tween(140))
                 } else if (targetState > initialState) {
-                    // Out first, in slightly after: the incoming page arriving immediately is
-                    // what made the slide read as a jump.
-                    slideInHorizontally(tween(200, delayMillis = 70)) { it / 3 } togetherWith
-                        slideOutHorizontally(tween(150)) { -it / 4 }
+                    // The platform convention: the new page comes in from the right while the old
+                    // one leaves to the left, both over the same interval.
+                    slideInHorizontally(tween(260)) { it } togetherWith
+                        slideOutHorizontally(tween(260)) { -it / 3 }
                 } else {
-                    slideInHorizontally(tween(200, delayMillis = 70)) { -it / 3 } togetherWith
-                        slideOutHorizontally(tween(150)) { it / 4 }
+                    slideInHorizontally(tween(260)) { -it / 3 } togetherWith
+                        slideOutHorizontally(tween(260)) { it }
                 }
             },
             label = "screens",
