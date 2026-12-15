@@ -144,6 +144,11 @@ class Chat(
         collecting = false
     }
 
+    /** Stop the run: pi aborts the active turn and settles. */
+    fun stop() {
+        agent?.stop()
+    }
+
     fun newChat() {
         sessionKey = "new-${System.nanoTime()}"
         bubbles.clear()
