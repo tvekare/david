@@ -88,6 +88,7 @@ fun App(
     notifySound: Boolean = false,
     onNotifySound: (Boolean) -> Unit = {},
     busySessions: Set<String> = emptySet(),
+    unreadSessions: Set<String> = emptySet(),
 ) {
     // Not saved across launches: a drawer left open when the app died would otherwise
     // reopen over the conversation it was covering.
@@ -154,7 +155,10 @@ fun App(
                                     ),
                             ) {
                                 Text(
-                                    if (busySessions.contains(session.file.path)) {
+                                    if (
+                                        busySessions.contains(session.file.path) ||
+                                        unreadSessions.contains(session.file.path)
+                                    ) {
                                         "• ${session.title}"
                                     } else {
                                         session.title

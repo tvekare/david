@@ -82,6 +82,9 @@ class MainActivity : ComponentActivity() {
     private var pendingSwitch by mutableStateOf<String?>(null)
     private var foldersOpen by mutableStateOf(false)
 
+    /** Chats that finished or queued work while you were looking elsewhere. */
+    private var unread by mutableStateOf<Set<String>>(emptySet())
+
     private var folders by mutableStateOf<List<String>>(emptyList())
     private var chosen by mutableStateOf<Set<String>>(emptySet())
 
@@ -167,6 +170,9 @@ class MainActivity : ComponentActivity() {
                             onEnd = { engineGone() },
                             onSettled = {
                                 refreshSessions()
+                                if (path != currentKey) {
+                                    unread = unread + path
+                                }
                                 if (path != currentKey && prefs.getBoolean(NOTIFY, false)) {
                                     Notifications.finished(
                                         this@MainActivity,
@@ -256,6 +262,7 @@ class MainActivity : ComponentActivity() {
                                 savedModel = savedModel,
                                 savedMedia = savedMedia,
                                 busySessions = runners.filterValues { it.busy }.keys,
+                                unreadSessions = unread,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
@@ -422,6 +429,8 @@ class MainActivity : ComponentActivity() {
      * queue work at any point in a conversation.
      */
     private fun rememberOpen(path: String) {
+        unread = unread - path
+        Notifications.clear(this, path)
         if (path.isBlank() || path == "current") return
         prefs.edit().putString(LAST_OPEN, path).apply()
     }
