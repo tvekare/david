@@ -68,7 +68,6 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
-    private var notifySound by mutableStateOf(false)
     private var savedKey by mutableStateOf<String?>(null)
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
@@ -100,8 +99,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
-        notifyFinished = prefs.getBoolean(NOTIFY, false)
-        notifySound = prefs.getBoolean(NOTIFY_SOUND, false)
+        // One switch now: keep honouring either key from the older pair of toggles.
+        notifyFinished = prefs.getBoolean(NOTIFY, prefs.getBoolean(NOTIFY_SOUND, false))
         migratePlainKey()
         savedKey = secret.apiKey
         savedModel = secret.model
@@ -174,7 +173,7 @@ class MainActivity : ComponentActivity() {
                                         this@MainActivity,
                                         "Needs your answer",
                                         path,
-                                        sound = prefs.getBoolean(NOTIFY_SOUND, false),
+                                        sound = true,
                                     )
                                 }
                             },
@@ -264,8 +263,6 @@ class MainActivity : ComponentActivity() {
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
-                                notifySound = notifySound,
-                                onNotifySound = ::applyNotifySound,
                             )
                     }
 
@@ -389,11 +386,6 @@ class MainActivity : ComponentActivity() {
         if (on) Notifications.ensureChannels(this)
     }
 
-    private fun applyNotifySound(on: Boolean) {
-        notifySound = on
-        prefs.edit().putBoolean(NOTIFY_SOUND, on).apply()
-    }
-
     /** At most two engines thinking at once; idle ones give up their process first. */
     private fun enforceCap(keep: String) {
         // Idle runners are cheap to rebuild from their session file, so only the visible one is
@@ -448,7 +440,7 @@ class MainActivity : ComponentActivity() {
                 this,
                 Sessions.titleOf(key),
                 key,
-                sound = prefs.getBoolean(NOTIFY_SOUND, false),
+                sound = true,
             )
         }
     }
