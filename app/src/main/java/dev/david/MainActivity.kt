@@ -75,8 +75,10 @@ class MainActivity : ComponentActivity() {
     private var watching = false
     private var openSession: String? = null
 
-    /** One runner per conversation, kept alive while it is working. */
-    // Snapshot-backed: a plain map never recomposes, so a dot fed from it could not appear.
+    /**
+     * One runner per conversation, kept alive while it is working. Snapshot-backed, because a
+     * plain map never recomposes, so a dot fed from it could not appear.
+     */
     private val runners = androidx.compose.runtime.mutableStateMapOf<String, Chat>()
     private var currentKey: String? = null
     private var openingSession: String? = null
