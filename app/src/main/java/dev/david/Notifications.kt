@@ -14,7 +14,7 @@ import android.content.Intent
  */
 object Notifications {
     private const val CHANNEL_SILENT = "answers"
-    private const val CHANNEL_SOUND = "answers_sound"
+    private const val CHANNEL_SOUND = "answers_sound_v2"
 
     fun ensureChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
@@ -26,7 +26,7 @@ object Notifications {
         }
         if (manager.getNotificationChannel(CHANNEL_SOUND) == null) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_SOUND, "Answers with sound", NotificationManager.IMPORTANCE_DEFAULT),
+                NotificationChannel(CHANNEL_SOUND, "Answers with sound", NotificationManager.IMPORTANCE_HIGH),
             )
         }
     }

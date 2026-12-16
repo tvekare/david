@@ -322,7 +322,17 @@ export default function (pi) {
 			if (!ok) return { block: true, reason: "You said no, so I stopped." };
 			approved.set(key, true);
 
-			// Approved. Make it reversible before it happens, or don't do it.
+			// Reversible only if they want it: offer a copy, do not assume it.
+			let keepCopy = false;
+			if (decision.paths.length > 0) {
+				keepCopy = await ctx.ui.confirm(
+					"Keep a copy first?",
+					"You can undo this afterwards if I do. It only costs the space.",
+				);
+			}
+
+			if (!keepCopy) return undefined;
+
 			if (decision.paths.length === 0) {
 				return {
 					block: true,
