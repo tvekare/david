@@ -8,7 +8,7 @@
 
 The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
 open your files, perform operations on them, or even search the web, and full agentic developer
-setups that can do all thet stuff, but are annoying to install and awkward to use for everyday tasks.
+setups that can do all that stuff, but are annoying to install and awkward to use for everyday tasks.
 
 david sits between them. You connect a provider with an API key, and that is the whole setup. What
 you get is a chat that has the toolchain of a serious agent underneath, and can fetch extra tools
@@ -19,7 +19,16 @@ With great power comes great responsibility. This hands an agent real power over
 delete, overwrite and run commands anywhere inside the folders you have granted it. Before anything that would change files for good, it offers to keep a copy. Undo works only if you
 said yes, and there is no guarantee either way, so read what it is asking before you agree.
 
-## What it's for
+## Install
+
+Download the APK from [Releases](https://github.com/tvekare/david/releases) and install it. Android
+11 or later, arm64. There is no Play Store listing, and no account: the only thing it asks you for is
+your provider key.
+
+The APK is about 74 MB because the whole toolchain ships inside it. Nothing is downloaded on first
+run.
+
+## What it is for
 
 - **Convert media.** Video to audio, audio to another format, a folder of images resized for
   sending. The conversion tools are already there.
