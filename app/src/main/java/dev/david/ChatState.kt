@@ -62,6 +62,9 @@ class Chat(
 
     /** Observable: the field's enabled state depends on it, so it must notify. */
     private var agent: Agent? by mutableStateOf(initialAgent)
+
+    /** A message typed before the engine was ready; sent the moment it is. */
+    private var pending: String? = null
     private var collecting = false
 
     init {
@@ -72,6 +75,11 @@ class Chat(
     fun attach(started: Agent) {
         agent = started
         collect()
+        pending?.let { text ->
+            pending = null
+            started.prompt(text)
+            startDeparture(text)
+        }
     }
 
     private fun collect() {
@@ -190,13 +198,19 @@ class Chat(
     private var settlePending = false
 
     fun send() {
-        val a = agent ?: return
+        val a = agent
         val text = draft.trim()
         if (text.isEmpty() || busy) return
         draft = ""
         bubbles += Bubble(mine = true, text)
         current = null
         markBusy(true)
+        if (a == null) {
+            // The engine boots in the background; dropping the first message silently was
+            // the worst possible answer to someone who just typed it.
+            pending = text
+            return
+        }
         a.prompt(text)
         startDeparture(text)
     }
