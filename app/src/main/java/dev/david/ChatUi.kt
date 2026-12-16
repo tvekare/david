@@ -133,24 +133,33 @@ private fun BubbleList(
     items: List<Chat.Bubble>,
     modifier: Modifier = Modifier,
 ) {
-    val list = rememberLazyListState()
+    var settled by remember(items.firstOrNull()?.id) { mutableStateOf(false) }
+    // Begin where the conversation ends: the first frame should not be the top of it.
+    val list =
+        rememberLazyListState(
+            initialFirstVisibleItemIndex = if (settled) 0 else items.lastIndex.coerceAtLeast(0),
+        )
 
-    LazyColumn(
-        state = list,
-        modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        items(items, key = { it.id }) { bubble ->
-            BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
-        }
-        item {
-            AnimatedVisibility(
-                // Nothing appears until the message has finished leaving the field.
-                visible = chat.busy && chat.ghost == null,
-                enter = fadeIn(tween(300)),
-                exit = fadeOut(tween(200)),
-            ) { Thinking(chat.status) }
+    // One selection registry for the whole transcript: a container per bubble multiplied the
+    // selection bookkeeping by the number of messages, which is felt on scroll.
+    SelectionContainer {
+        LazyColumn(
+            state = list,
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            items(items, key = { it.id }) { bubble ->
+                BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
+            }
+            item {
+                AnimatedVisibility(
+                    // Nothing appears until the message has finished leaving the field.
+                    visible = chat.busy && chat.ghost == null,
+                    enter = fadeIn(tween(300)),
+                    exit = fadeOut(tween(200)),
+                ) { Thinking(chat.status) }
+            }
         }
     }
 
@@ -167,8 +176,7 @@ private fun BubbleList(
         if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
     }
 
-    // A chat you open arrives already at the bottom; only new messages animate.
-    var settled by remember(items.firstOrNull()?.id) { mutableStateOf(false) }
+    // Only new messages animate once the transcript has settled.
     LaunchedEffect(items.size, items.lastOrNull()?.text, chat.busy) {
         val n = list.layoutInfo.totalItemsCount
         if (n == 0) return@LaunchedEffect
@@ -230,9 +238,7 @@ private fun Revealing(
     align: TextAlign? = null,
 ) {
     if (!reveal) {
-        SelectionContainer {
-            Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
-        }
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
         return
     }
 
@@ -288,9 +294,7 @@ private fun Revealing(
 
     // Selectable, and the selection survives the reveal because the AnnotatedString keeps the same
     // character offsets as it settles: letters appear in place rather than shifting.
-    SelectionContainer {
-        Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body, modifier = modifier, textAlign = align)
-    }
+    Text(annotated, style = MaterialTheme.typography.bodyLarge, color = body, modifier = modifier, textAlign = align)
 }
 
 /** Shown while the runtime unpacks. Same three dots — no progress bar, no file names. */
