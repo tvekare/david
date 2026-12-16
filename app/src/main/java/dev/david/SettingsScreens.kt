@@ -49,8 +49,6 @@ fun SettingsScreen(
     savedKey: String? = null,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
-    notifySound: Boolean,
-    onNotifySound: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -114,19 +112,8 @@ fun SettingsScreen(
             ) {
                 Text("Clear undo cache", style = MaterialTheme.typography.bodyLarge)
             }
-            SettingRow("Tell me when a background answer is ready") {
+            SettingRow("Notify me when it is done") {
                 Switch(checked = notifyFinished, onCheckedChange = onNotifyFinished)
-            }
-            SettingRow("Also make a sound") {
-                Switch(
-                    checked = notifySound,
-                    onCheckedChange = { on: Boolean ->
-                        // Sound without notifications is a setting that does nothing.
-                        if (on && !notifyFinished) onNotifyFinished(true)
-                        onNotifySound(on)
-                    },
-                    enabled = true,
-                )
             }
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)
