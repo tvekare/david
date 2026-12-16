@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -143,11 +146,20 @@ private fun BubbleList(
         }
         item {
             AnimatedVisibility(
-                visible = chat.busy,
+                // Nothing appears until the message has finished leaving the field.
+                visible = chat.busy && chat.ghost == null,
                 enter = fadeIn(tween(300)),
                 exit = fadeOut(tween(200)),
             ) { Thinking(chat.status) }
         }
+    }
+
+    // Keep the last line visible when the keyboard covers the field.
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    LaunchedEffect(imeBottom) {
+        val n = list.layoutInfo.totalItemsCount
+        if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
     }
 
     // A chat you open arrives already at the bottom; only new messages animate.

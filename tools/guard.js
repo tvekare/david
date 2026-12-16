@@ -323,6 +323,13 @@ export default function (pi) {
 			approved.set(key, true);
 
 			// Approved. Make it reversible before it happens, or don't do it.
+			if (decision.paths.length === 0) {
+				return {
+					block: true,
+					reason:
+						"I can only put things back when the command names the files it changes; this one did not, so I would rather not run it. Say which files, or which folder, and I will.",
+				};
+			}
 			const saved = await snapshot(decision.paths, dir);
 			if (saved?.tooBig) {
 				return {
