@@ -4,8 +4,6 @@
 
 <p align="center">
   <img src="docs/screenshot.png" width="300" alt="a conversation where david turns Moby-Dick into a single page, with every word linked to Wiktionary">
-  <br>
-  <sub>one request, one self-contained file: Moby-Dick, every word live, readable offline</sub>
 </p>
 
 The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
