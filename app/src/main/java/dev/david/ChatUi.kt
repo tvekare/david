@@ -239,17 +239,30 @@ private fun Revealing(
     // Milliseconds since epoch do not fit in an Int; that truncation is what made every
     // letter sit at alpha 0 and the chat look dead.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
+    // Tick only while this text is still arriving. A ticker that never stops means every
+    // bubble in the transcript recomposes 60 times a second, which is felt as lag when
+    // scrolling.
+    LaunchedEffect(text.length) {
+        val end = createdAt + Reveal.total(text.length)
+        while (System.currentTimeMillis() < end) {
             now = System.currentTimeMillis()
             withFrameMillis { }
         }
+        now = System.currentTimeMillis()
     }
     // Measured from the bubble's birth, not from this composition: a rebuild mid-reveal
     // then resumes, and anything older than the animation is simply finished.
     // `now` ticks every frame so this recomposes; the elapsed value comes from the
     // bubble itself, which is what makes a rebuild resume instead of replay.
     val elapsed = (now.toLong() - createdAt).coerceAtLeast(0L)
+
+    // Settled text is plain text: no spans, no work on scroll.
+    if (elapsed >= Reveal.total(text.length)) {
+        SelectionContainer {
+            Text(text, style = MaterialTheme.typography.bodyLarge, color = color, modifier = modifier, textAlign = align)
+        }
+        return
+    }
 
     val body = color.takeIf { it != Color.Unspecified } ?: MaterialTheme.colorScheme.onSurface
     val annotated =
