@@ -479,7 +479,7 @@ class MainActivity : ComponentActivity() {
                         this@MainActivity,
                         if (left == 0) "Finished picking up where it stopped" else "Stopped again with $left left",
                         job.session ?: job.id,
-                        sound = false,
+                        sound = true,
                     )
                     refreshSessions()
                 }
