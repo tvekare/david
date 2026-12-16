@@ -133,25 +133,22 @@ private fun BubbleList(
     items: List<Chat.Bubble>,
     modifier: Modifier = Modifier,
 ) {
+    // Bottom-anchored: with reverseLayout the newest message is item 0 at the bottom, so a
+    // chat opens already there and never scrolls into place.
+    val list = rememberLazyListState()
     var settled by remember(items.firstOrNull()?.id) { mutableStateOf(false) }
-    // Begin where the conversation ends: the first frame should not be the top of it.
-    val list =
-        rememberLazyListState(
-            initialFirstVisibleItemIndex = if (settled) 0 else items.lastIndex.coerceAtLeast(0),
-        )
+    val shown = items.asReversed()
 
     // One selection registry for the whole transcript: a container per bubble multiplied the
     // selection bookkeeping by the number of messages, which is felt on scroll.
     SelectionContainer {
         LazyColumn(
             state = list,
+            reverseLayout = true,
             modifier = modifier.fillMaxWidth(),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            items(items, key = { it.id }) { bubble ->
-                BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
-            }
             item {
                 AnimatedVisibility(
                     // Nothing appears until the message has finished leaving the field.
@@ -160,6 +157,9 @@ private fun BubbleList(
                     exit = fadeOut(tween(200)),
                 ) { Thinking(chat.status) }
             }
+            items(shown, key = { it.id }) { bubble ->
+                BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
+            }
         }
     }
 
@@ -167,20 +167,17 @@ private fun BubbleList(
     val density = LocalDensity.current
     val imeBottom = WindowInsets.ime.getBottom(density)
     LaunchedEffect(imeBottom) {
-        val n = list.layoutInfo.totalItemsCount
-        if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
+        if (imeBottom > 0) list.scrollToItem(0)
     }
     // The viewport changes after the first pass, so follow it once it has.
     LaunchedEffect(list.layoutInfo.viewportSize) {
-        val n = list.layoutInfo.totalItemsCount
-        if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
+        if (imeBottom > 0) list.scrollToItem(0)
     }
 
     // Only new messages animate once the transcript has settled.
     LaunchedEffect(items.size, items.lastOrNull()?.text, chat.busy) {
-        val n = list.layoutInfo.totalItemsCount
-        if (n == 0) return@LaunchedEffect
-        if (settled) list.animateScrollToItem(n - 1) else list.scrollToItem(n - 1)
+        if (list.layoutInfo.totalItemsCount == 0) return@LaunchedEffect
+        if (settled) list.animateScrollToItem(0)
         settled = true
     }
 }
