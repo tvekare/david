@@ -4,6 +4,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,6 +53,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -165,26 +170,11 @@ fun App(
                                         onLongClick = { doomed = session },
                                     ),
                             ) {
-                                Text(
-                                    run {
-                                        val dotted =
-                                            busySessions.contains(session.file.path) ||
-                                                unreadSessions.contains(session.file.path)
-                                        android.util.Log.i(
-                                            "david",
-                                            "row ${session.file.path.substringAfterLast(
-                                                "/",
-                                            )} dot=$dotted busy=${busySessions.size} unread=${unreadSessions.size}",
-                                        )
-                                        if (dotted) "• ${session.title}" else session.title
-                                    },
-                                    modifier =
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                SessionTitle(
+                                    title = session.title,
+                                    busy = busySessions.contains(session.file.path),
+                                    unread = unreadSessions.contains(session.file.path),
+                                    current = session.file.path == chat.sessionKey,
                                 )
                             }
                         }
@@ -386,4 +376,57 @@ private fun FoldersDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/**
+ * One dot, two meanings: pulsing while the chat is working, solid once it finished while you were
+ * elsewhere. The chat you are in is tinted, so the list says where you are.
+ */
+@Composable
+private fun SessionTitle(
+    title: String,
+    busy: Boolean,
+    unread: Boolean,
+    current: Boolean,
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (busy || unread) {
+            val pulse =
+                if (busy) {
+                    val transition = rememberInfiniteTransition(label = "dot")
+                    val a by transition.animateFloat(
+                        initialValue = 0.25f,
+                        targetValue = 1f,
+                        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+                        label = "pulse",
+                    )
+                    a
+                } else {
+                    1f
+                }
+            Text(
+                "•",
+                modifier = Modifier.padding(end = 8.dp).alpha(pulse),
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyLarge,
+            color =
+                if (current) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurface
+                },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
