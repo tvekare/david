@@ -155,10 +155,13 @@ fun App(
                                     ),
                             ) {
                                 Text(
-                                    if (
-                                        busySessions.contains(session.file.path) ||
+                                    val dotted = busySessions.contains(session.file.path) ||
                                         unreadSessions.contains(session.file.path)
-                                    ) {
+                                    android.util.Log.i(
+                                        "david",
+                                        "row ${session.file.path.substringAfterLast("/")} dot=$dotted busy=${busySessions.size} unread=${unreadSessions.size}",
+                                    )
+                                    if (dotted) {
                                         "• ${session.title}"
                                     } else {
                                         session.title

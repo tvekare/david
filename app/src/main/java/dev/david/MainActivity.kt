@@ -434,6 +434,7 @@ class MainActivity : ComponentActivity() {
         )
         if (!Marks.shouldMark(key, visible)) return
         unread = unread + key
+        android.util.Log.i("david", "unread now ${unread.size}: $key")
         if (prefs.getBoolean(NOTIFY, false)) {
             Notifications.finished(
                 this,
