@@ -15,6 +15,35 @@ spotless {
     }
 }
 
+/*
+ * The tag is the single source of truth for both numbers. versionCode has to move for a release
+ * to install over the previous one, and it must never move backwards, so it is derived from the
+ * version rather than typed by hand.
+ */
+fun tagVersion(): Pair<String, Int> {
+    val fromEnv = System.getenv("TAG")
+    val tag =
+        fromEnv?.takeIf { it.startsWith("v") }
+            ?: runCatching {
+                ProcessBuilder("git", "describe", "--tags", "--abbrev=0")
+                    .directory(rootDir)
+                    .start()
+                    .inputStream
+                    .bufferedReader()
+                    .readText()
+                    .trim()
+                    .takeIf { it.startsWith("v") }
+            }.getOrNull()
+    val name = tag?.removePrefix("v") ?: "0.0.0"
+    val parts = name.split(".").mapNotNull { it.toIntOrNull() }
+    val code =
+        (parts.getOrNull(0) ?: 0) * 1_000_000 +
+            (parts.getOrNull(1) ?: 0) * 1_000 +
+            (parts.getOrNull(2) ?: 0)
+    return name to code
+}
+
+val (appVersionName, appVersionCode) = tagVersion()
 android {
     namespace = "dev.david"
     compileSdk = 37
@@ -35,8 +64,8 @@ android {
         // Everything exec'd lives in nativeLibraryDir (jniLibs), so the modern target
         // is fine: nothing runs out of filesDir. See README before changing this.
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.2"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         ndk { abiFilters += listOf("arm64-v8a") }
     }
