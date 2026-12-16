@@ -168,20 +168,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onEnd = { engineGone() },
-                            onSettled = {
-                                refreshSessions()
-                                if (path != currentKey) {
-                                    unread = unread + path
-                                }
-                                if (path != currentKey && prefs.getBoolean(NOTIFY, false)) {
-                                    Notifications.finished(
-                                        this@MainActivity,
-                                        Sessions.titleOf(path),
-                                        path,
-                                        sound = prefs.getBoolean(NOTIFY_SOUND, false),
-                                    )
-                                }
-                            },
+                            onSettled = { onRunnerSettled(path) },
                             onBusy = { working ->
                                 if (working) {
                                     DavidService.start(this@MainActivity)
@@ -428,6 +415,22 @@ class MainActivity : ComponentActivity() {
      * Watch for unfinished ledgers: sweep at start, then keep looking, because a tool can
      * queue work at any point in a conversation.
      */
+    /** One place decides what a finished run means, so no chat can be built without it. */
+    private fun onRunnerSettled(session: String) {
+        refreshSessions()
+        val key = session.ifBlank { currentKey ?: return }
+        if (key == currentKey) return
+        unread = unread + key
+        if (prefs.getBoolean(NOTIFY, false)) {
+            Notifications.finished(
+                this,
+                Sessions.titleOf(key),
+                key,
+                sound = prefs.getBoolean(NOTIFY_SOUND, false),
+            )
+        }
+    }
+
     private fun rememberOpen(path: String) {
         unread = unread - path
         Notifications.clear(this, path)
@@ -513,7 +516,7 @@ class MainActivity : ComponentActivity() {
                                 initialAgent = outcome.agent,
                                 scope = lifecycleScope,
                                 onEnd = { engineGone() },
-                                onSettled = { refreshSessions() },
+                                onSettled = { onRunnerSettled(outcome.session ?: currentKey ?: "") },
                                 // Only asks; the fade+reboot happens where a frame clock exists.
                                 onSwitch = { path -> pendingSwitch = path },
                                 onBusy = { working ->
