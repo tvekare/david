@@ -50,7 +50,7 @@ jobs:
         run: |
           ./gradlew --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "david-$TAG.apk"
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "david-$TAG.apk"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "david-$TAG.apk"
 
       - name: Publish
         uses: softprops/action-gh-release@v2
