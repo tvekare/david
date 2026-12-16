@@ -151,6 +151,14 @@ class MainActivity : ComponentActivity() {
                         currentKey = path
                         rememberOpen(path)
                         step = Step.Ready(alive)
+                        // Idle engines are closed to save memory; reopening a chat must give it one
+                        // back, or its field stays disabled for good.
+                        if (!alive.usable) {
+                            openSession = path
+                            bootedFor = null
+                            val outcome = withContext(Dispatchers.IO) { boot(Roots.read(filesDir)) }
+                            if (outcome is Outcome.Ready) alive.attach(outcome.agent)
+                        }
                         pendingSwitch = null
                         return@LaunchedEffect
                     }
