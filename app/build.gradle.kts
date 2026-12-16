@@ -42,6 +42,26 @@ android {
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
+
+    signingConfigs {
+        create("release") {
+            // Supplied by the release workflow or a local build. Never committed.
+            val store = System.getenv("DAVID_KEYSTORE")
+            if (store != null && file(store).isFile) {
+                storeFile = file(store)
+                storePassword = System.getenv("DAVID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("DAVID_KEY_ALIAS")
+                keyPassword = System.getenv("DAVID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            val signing = signingConfigs.getByName("release")
+            if (signing.storeFile != null) signingConfig = signing
+        }
+    }
     packaging {
         // Extract native libs so libnode.so lands in nativeLibraryDir as a real file
         // with an exec bit, instead of being loaded out of the compressed APK.

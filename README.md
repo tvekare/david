@@ -62,6 +62,11 @@ Everything is frozen at build time; the repository holds no binaries.
 is gitignored. The app unpacks one zip on first launch and after each update into `filesDir`, then
 symlinks `usr/bin/{node,python3}` back into `jniLibs`.
 
+## Licence
+
+MIT for this app. The APK also distributes other people.s software, which is named in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
 ## Run it
 
 ```bash
