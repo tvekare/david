@@ -22,7 +22,7 @@ said yes, and there is no guarantee either way, so read what it is asking before
 - **Download media.** Give it a link from a video site and it fetches the file, rather than handing
   you a wall of command-line options. Subject to the restrictions of the selected model, of course.
 - **Compress and unpack.** Zip, tar, gzip. "Unpack everything in Downloads", and so on.
-- **Documents.** Read a .docx, edit one, pull the tables out of a PDF, merge two PDFs, turn a
+- **Documents.** Read a .docx, edit or translate one, pull the tables out of a PDF, merge two PDFs, turn a
   document into plain text.
 - **Batch work.** Rename photos by date, convert every file in a folder, work through twenty
   archives in one go.
