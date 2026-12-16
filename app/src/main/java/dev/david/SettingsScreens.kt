@@ -120,8 +120,12 @@ fun SettingsScreen(
             SettingRow("Also make a sound") {
                 Switch(
                     checked = notifySound,
-                    onCheckedChange = onNotifySound,
-                    enabled = notifyFinished,
+                    onCheckedChange = { on: Boolean ->
+                        // Sound without notifications is a setting that does nothing.
+                        if (on && !notifyFinished) onNotifyFinished(true)
+                        onNotifySound(on)
+                    },
+                    enabled = true,
                 )
             }
             SettingRow("Send when I press enter") {
