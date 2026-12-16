@@ -53,7 +53,7 @@ object Notifications {
                 .Builder(context, if (sound) CHANNEL_SOUND else CHANNEL_SILENT)
                 .setContentTitle(title)
                 .setContentText("Ready when you are.")
-                .setSmallIcon(android.R.drawable.stat_notify_chat)
+                .setSmallIcon(R.drawable.ic_stat_david)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .build()
