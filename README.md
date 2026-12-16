@@ -12,9 +12,8 @@ when a job needs them, so it can stand in for a lot of small specialised apps: c
 unpacking, converting media, handling documents, working through batches of files.
 
 With great power comes great responsibility. This hands an agent real power over your phone: it can
-delete, overwrite and run commands anywhere inside the folders you have granted it. There is an undo
-feature that automatically backs up files before destructive actions, but there's no guarantee, so
-read what it's asking before you agree.
+delete, overwrite and run commands anywhere inside the folders you have granted it. Before anything that would change files for good, it offers to keep a copy. Undo works only if you
+said yes, and there is no guarantee either way, so read what it is asking before you agree.
 
 ## What it's for
 
