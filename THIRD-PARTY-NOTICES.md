@@ -26,4 +26,11 @@ and the source of its packages, and `tools/fetch-runtime.sh` names the exact ver
 is what makes that possible. If you build and distribute an APK, you are the one who has to
 honour it.
 
+## Source offer
+
+Every GPL component above is an unmodified Termux package at the version pinned in
+`tools/fetch-runtime.sh`. That is the offer: the corresponding source is the Termux package
+repository, and the exact recipes are those versions. Release notes should repeat this rather than
+relying on someone finding this file.
+
 None of this is legal advice.
