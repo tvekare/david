@@ -43,7 +43,7 @@ class DavidService : Service() {
             .Builder(this, CHANNEL)
             .setContentTitle("david is working")
             .setContentText("You can leave the app; this keeps the job alive.")
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_stat_david)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .build()
