@@ -41,6 +41,7 @@ import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -117,6 +118,16 @@ fun App(
             }
         }
 
+    // The comparison that has been failing: these keys against the row paths below.
+    LaunchedEffect(busySessions, unreadSessions) {
+        if (busySessions.isNotEmpty() || unreadSessions.isNotEmpty()) {
+            android.util.Log.i(
+                "david",
+                "marks busy=${busySessions.map { it.substringAfterLast('/') }} unread=${unreadSessions.map { it.substringAfterLast('/') }}",
+            )
+        }
+    }
+
     val depth =
         when {
             openSkill != null -> 2
@@ -155,16 +166,17 @@ fun App(
                                     ),
                             ) {
                                 Text(
-                                    val dotted = busySessions.contains(session.file.path) ||
-                                        unreadSessions.contains(session.file.path)
-                                    android.util.Log.i(
-                                        "david",
-                                        "row ${session.file.path.substringAfterLast("/")} dot=$dotted busy=${busySessions.size} unread=${unreadSessions.size}",
-                                    )
-                                    if (dotted) {
-                                        "• ${session.title}"
-                                    } else {
-                                        session.title
+                                    run {
+                                        val dotted =
+                                            busySessions.contains(session.file.path) ||
+                                                unreadSessions.contains(session.file.path)
+                                        android.util.Log.i(
+                                            "david",
+                                            "row ${session.file.path.substringAfterLast(
+                                                "/",
+                                            )} dot=$dotted busy=${busySessions.size} unread=${unreadSessions.size}",
+                                        )
+                                        if (dotted) "• ${session.title}" else session.title
                                     },
                                     modifier =
                                         Modifier
