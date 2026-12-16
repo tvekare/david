@@ -76,7 +76,8 @@ class MainActivity : ComponentActivity() {
     private var openSession: String? = null
 
     /** One runner per conversation, kept alive while it is working. */
-    private val runners = mutableMapOf<String, Chat>()
+    // Snapshot-backed: a plain map never recomposes, so a dot fed from it could not appear.
+    private val runners = androidx.compose.runtime.mutableStateMapOf<String, Chat>()
     private var currentKey: String? = null
     private var openingSession: String? = null
     private var pendingSwitch by mutableStateOf<String?>(null)
@@ -425,6 +426,10 @@ class MainActivity : ComponentActivity() {
                     ?.path ?: return
             }
         val visible = (step as? Step.Ready)?.chat?.sessionKey ?: currentKey
+        android.util.Log.i(
+            "david",
+            "settled key=${key.substringAfterLast("/")} visible=${visible?.substringAfterLast("/")} mark=${Marks.shouldMark(key, visible)}",
+        )
         if (!Marks.shouldMark(key, visible)) return
         unread = unread + key
         if (prefs.getBoolean(NOTIFY, false)) {
