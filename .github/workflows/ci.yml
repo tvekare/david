@@ -28,9 +28,14 @@ jobs:
           ./gitleaks detect --source . --redact --verbose
           ./gitleaks detect --source . --redact --log-opts="--all" --no-git=false --verbose
 
+      - uses: actions/setup-python@v5
+        with:
+          # semgrep.s own protobuf/opentelemetry stack has no wheels for 3.14 yet.
+          python-version: "3.12"
+
       - name: Static rules for this project
         run: |
-          python3 -m pip install --quiet semgrep==1.95.0
+          python3 -m pip install --quiet semgrep==1.180.0
           semgrep scan --config .semgrep.yml --error --quiet
 
       - uses: actions/setup-java@v4
