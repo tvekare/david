@@ -161,6 +161,11 @@ private fun BubbleList(
         val n = list.layoutInfo.totalItemsCount
         if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
     }
+    // The viewport changes after the first pass, so follow it once it has.
+    LaunchedEffect(list.layoutInfo.viewportSize) {
+        val n = list.layoutInfo.totalItemsCount
+        if (imeBottom > 0 && n > 0) list.scrollToItem(n - 1)
+    }
 
     // A chat you open arrives already at the bottom; only new messages animate.
     var settled by remember(items.firstOrNull()?.id) { mutableStateOf(false) }
