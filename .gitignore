@@ -13,3 +13,9 @@ roots.json
 /jobs/
 /undo/
 *.jwlibrary
+
+# signing material never belongs in git
+*.jks
+*.keystore
+*.p12
+*.pepk
