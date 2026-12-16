@@ -411,10 +411,6 @@ class MainActivity : ComponentActivity() {
         return null
     }
 
-    /**
-     * Watch for unfinished ledgers: sweep at start, then keep looking, because a tool can
-     * queue work at any point in a conversation.
-     */
     /** One place decides what a finished run means, so no chat can be built without it. */
     private fun onRunnerSettled(session: String) {
         refreshSessions()
@@ -438,6 +434,10 @@ class MainActivity : ComponentActivity() {
         prefs.edit().putString(LAST_OPEN, path).apply()
     }
 
+    /**
+     * Watch for unfinished ledgers: sweep at start, then keep looking, because a tool can
+     * queue work at any point in a conversation.
+     */
     private fun resumeUnfinished() {
         if (watching) return
         watching = true
