@@ -42,7 +42,7 @@ said yes, and there is no guarantee either way, so read what it is asking before
 ## How it works
 
 The engine is [pi](https://github.com/earendil-works/pi), unmodified, running as an RPC subprocess:
-JSONL on stdin/stdout. There is no forked agent loop. The app is a client, plus the two things a
+JSONL on stdin/stdout, described in [docs/PROTOCOL.md](docs/PROTOCOL.md). There is no forked agent loop. The app is a client, plus the two things a
 client has to own:
 
 - **The gate** (`tools/guard.js`, loaded as a pi extension). It blocks paths outside the folders you
