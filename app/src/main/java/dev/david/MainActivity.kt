@@ -255,6 +255,7 @@ class MainActivity : ComponentActivity() {
                                 savedKey = savedKey,
                                 savedModel = savedModel,
                                 savedMedia = savedMedia,
+                                busySessions = runners.filterValues { it.busy }.keys,
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
