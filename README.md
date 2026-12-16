@@ -2,6 +2,8 @@
 
 ### A zero setup AI chat app with a full toolchain and skills built in
 
+<img src="docs/screenshot.png" width="280" alt="a conversation where david turns Moby-Dick into a single page">
+
 The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
 open your files, perform operations on them, or even search the web, and full agentic developer
 setups that can do all thet stuff, but are annoying to install and awkward to use for everyday tasks.
@@ -64,7 +66,7 @@ symlinks `usr/bin/{node,python3}` back into `jniLibs`.
 
 ## Licence
 
-MIT for this app. The APK also distributes other people.s software, which is named in
+MIT for this app. The APK also distributes other people's software, which is named in
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Run it
