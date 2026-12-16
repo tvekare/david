@@ -207,8 +207,10 @@ class MainActivity : ComponentActivity() {
                 }
 
                 val startedAt = remember { SystemClock.elapsedRealtime() }
+                // Any step that is not Loading has something to show: on a fresh install that is the
+                // all-files request or the folder chooser, and the splash was covering both.
                 LaunchedEffect(step) {
-                    if (step is Step.Ready) {
+                    if (step !is Step.Loading) {
                         val elapsed = SystemClock.elapsedRealtime() - startedAt
                         delay((SPLASH_MS - elapsed).coerceAtLeast(0))
                         splash = false
