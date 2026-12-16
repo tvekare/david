@@ -400,7 +400,7 @@ class MainActivity : ComponentActivity() {
 
     /** The file pi just created for this engine, if it has appeared yet. */
     private fun newestSessionSince(started: Long): String? {
-        repeat(20) {
+        repeat(60) {
             val file =
                 File(filesDir, "sessions")
                     .listFiles { f -> f.isFile && f.lastModified() >= started - 1_000 }
@@ -414,8 +414,18 @@ class MainActivity : ComponentActivity() {
     /** One place decides what a finished run means, so no chat can be built without it. */
     private fun onRunnerSettled(session: String) {
         refreshSessions()
-        val key = session.ifBlank { currentKey ?: return }
-        if (key == currentKey) return
+        // A chat that never learned its session path settles without one; the file it just
+        // wrote is the newest, so that is where it is.
+        val key =
+            session.ifBlank {
+                Sessions
+                    .list(filesDir)
+                    .firstOrNull()
+                    ?.file
+                    ?.path ?: return
+            }
+        val visible = (step as? Step.Ready)?.chat?.sessionKey ?: currentKey
+        if (!Marks.shouldMark(key, visible)) return
         unread = unread + key
         if (prefs.getBoolean(NOTIFY, false)) {
             Notifications.finished(
