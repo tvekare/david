@@ -33,11 +33,18 @@ class Bootstrap(
         synchronized(LOCK) {
             if (stamp.isFile && stamp.readText().trim() == version) return
             unpack()
+            clearModuleCache()
             // The stamp exists only once the whole tree is in place, so an interrupted
             // unpack is retried next launch rather than trusted.
             stamp.writeText(version)
         }
         relink()
+    }
+
+    /** jiti caches transpiled extensions under HOME, which survives extraction; without this
+     * a changed extension keeps loading its previous code. */
+    private fun clearModuleCache() {
+        File(root, "home/.cache").deleteRecursively()
     }
 
     private fun unpack() {

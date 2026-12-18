@@ -7,6 +7,12 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
+    <!-- Sideloaded, so Play's restriction on this does not apply. It is what lets the link
+         tool answer "is that app installed" instead of guessing from package names. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
     <!-- A shell-based assistant cannot work through the document picker: the tools need
          real paths. All-files access is a sideload-only affordance; Play would refuse it,
          which is one of several reasons this app is not for Play. -->

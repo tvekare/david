@@ -3,6 +3,7 @@ package dev.david
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,19 +48,56 @@ object Opener {
         request: File,
         awake: Boolean,
     ): String {
-        val uri = runCatching { JSONObject(request.readText()).optString("uri") }.getOrNull()
+        val ask =
+            runCatching { JSONObject(request.readText()) }.getOrNull()
+                ?: return "That request could not be read."
+        ask.optString("find").takeIf { it.isNotBlank() }?.let { return apps(context, it) }
+        val uri = ask.optString("uri")
+        val packageName = ask.optString("package").takeIf { it.isNotBlank() }
         if (uri.isNullOrBlank()) return "That link was empty, so nothing was opened."
         val scheme = uri.substringBefore(':').lowercase()
         if (scheme !in SCHEMES) return "I can open web, mail and phone links, but not that one."
         // Android refuses to launch an activity from the background, and it does so silently.
         if (!awake) return "Android only allows another app to open while this one is on screen."
+        val intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        packageName?.let { intent.setPackage(it) }
         return try {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
+            context.startActivity(intent)
             "Opened it."
         } catch (e: ActivityNotFoundException) {
-            "Nothing on the phone handles that link."
+            if (packageName != null) {
+                "That app is not installed, or it does not accept that link."
+            } else {
+                "Nothing on the phone handles that link."
+            }
         }
+    }
+
+    /**
+     * Which apps are on the phone, so the model stops inventing them and stops announcing that
+     * there is no browser. Only apps with a launcher entry are listed: those are the ones a
+     * person means by "my music app", and the rest is none of a chat client's business.
+     */
+    private fun apps(
+        context: Context,
+        query: String,
+    ): String {
+        val pm = context.packageManager
+        val launcher =
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val found =
+            pm
+                .queryIntentActivities(launcher, PackageManager.MATCH_ALL)
+                .map { it.activityInfo.applicationInfo }
+                .distinctBy { it.packageName }
+                .map { info -> pm.getApplicationLabel(info).toString() to info.packageName }
+                .filter { (label, packageName) ->
+                    query.isBlank() ||
+                        label.contains(query, ignoreCase = true) ||
+                        packageName.contains(query, ignoreCase = true)
+                }.sortedBy { it.first.lowercase() }
+        if (found.isEmpty()) return "No installed app matches \"$query\"."
+        return found.joinToString("\n") { (label, packageName) -> "$label ($packageName)" }
     }
 }
