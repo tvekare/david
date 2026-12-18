@@ -126,6 +126,7 @@ private fun wordFor(
         "write" -> "writing " + fileName(input?.optString("path"))
         "edit" -> "editing " + fileName(input?.optString("path"))
         "share_file" -> "sharing " + fileName(input?.optString("path"))
+        "open_file" -> "opening " + fileName(input?.optString("path"))
         "make_image" -> "drawing"
         "make_audio" -> "recording"
         "make_music" -> "composing"

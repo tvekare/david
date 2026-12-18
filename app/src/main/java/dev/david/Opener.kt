@@ -62,6 +62,15 @@ object Opener {
         // An empty query means "list everything", so presence of the key is what matters.
         if (ask.has("find")) return apps(context, ask.optString("find"))
         if (ask.has("check")) return resolve(context, ask.optString("check"), ask.optString("package"))
+        if (ask.has("view")) {
+            return view(
+                context,
+                ask.optString("view"),
+                ask.optString("type"),
+                ask.optString("package"),
+                awake,
+            )
+        }
         if (ask.has("share")) {
             return share(
                 context,
@@ -109,6 +118,39 @@ object Opener {
             } else {
                 "Nothing on the phone handles that link."
             }
+        }
+    }
+
+    /**
+     * Opens a file in whatever app handles that kind of file. Same grant as sharing: one URI,
+     * read-only, and the receiving app never learns the path.
+     */
+    private fun view(
+        context: Context,
+        path: String,
+        declaredType: String,
+        packageName: String,
+        awake: Boolean,
+    ): String {
+        val file = File(path)
+        if (!file.isFile) return "There is no file at that path."
+        if (!awake) return "Android only allows another app to open while this one is on screen."
+        val type = declaredType.ifBlank { mimeOf(file.name) }
+        val uri =
+            runCatching {
+                FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            }.getOrElse { return "That file is outside the folders this app can share." }
+        val intent =
+            Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, type)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (packageName.isNotBlank()) setPackage(packageName)
+            }
+        return try {
+            context.startActivity(intent)
+            "Opened ${file.name} as $type."
+        } catch (e: ActivityNotFoundException) {
+            "No app on the phone opens $type files."
         }
     }
 

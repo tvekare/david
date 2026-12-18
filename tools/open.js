@@ -64,6 +64,32 @@ export default function (pi) {
 	});
 
 	pi.registerTool({
+		name: "open_file",
+		label: "Open a file in another app",
+		description:
+			"Open a file in whatever app handles that kind of file: a PDF in a viewer, an image in " +
+			"a gallery, a document in an editor. The app gets read-only access to that one file.",
+		parameters: {
+			type: "object",
+			properties: {
+				path: { type: "string", description: "Absolute path of the file to open" },
+				type: { type: "string", description: "MIME type, if the extension is misleading" },
+				package: { type: "string", description: "App to open it in, instead of the system choice" },
+			},
+			required: ["path"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const text = await ask({
+				view: params.path,
+				type: params.type ?? "",
+				package: params.package ?? "",
+			});
+			return { content: [{ type: "text", text }] };
+		},
+	});
+
+	pi.registerTool({
 		name: "share_file",
 		label: "Share a file with an app",
 		description:
