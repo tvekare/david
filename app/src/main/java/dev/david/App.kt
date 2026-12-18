@@ -158,10 +158,12 @@ fun App(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
+                                    // Ripple and a real touch height: a tap with no feedback is
+                                    // indistinguishable from a swallowed one.
+                                    .heightIn(min = 48.dp)
                                     .combinedClickable(
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() },
                                         onClick = {
+                                            android.util.Log.i("david", "open ${session.file.path}")
                                             chat.open(session.file.path)
                                             scope.launch { drawer.close() }
                                         },

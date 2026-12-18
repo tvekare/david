@@ -44,11 +44,72 @@ fun MarkdownText(
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.bodyMedium,
 ) {
+    // The parser in 0.7.18 has no table support: a GFM table arrives as stray fragments, one
+    // per line. Tables are pulled out of the source first and drawn as aligned rows.
+    val parts = remember(text) { splitTables(text) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        parts.forEach { part ->
+            if (part.table) {
+                Text(
+                    part.text.trim().lines().joinToString("\n") { row ->
+                        row
+                            .trim()
+                            .trim('|')
+                            .split('|')
+                            .joinToString("   ") { cell -> cell.trim() }
+                    },
+                    style = style.copy(fontFamily = FontFamily.Monospace, fontSize = 12.sp),
+                )
+            } else {
+                MarkdownBlocks(part.text, style)
+            }
+        }
+    }
+}
+
+/** The |---|:--| line that only tells the parser which cells are headers. */
+private fun isSeparator(row: String): Boolean {
+    val cells = row.trim().trim('|').split('|')
+    return cells.isNotEmpty() && cells.all { it.trim().matches(Regex(":?-{2,}:?")) }
+}
+
+private data class Part(
+    val text: String,
+    val table: Boolean,
+)
+
+/** A table is a run of lines with at least two pipes; everything else is markdown. */
+private fun splitTables(text: String): List<Part> {
+    val parts = mutableListOf<Part>()
+    val buffer = StringBuilder()
+    var inTable = false
+
+    fun flush() {
+        if (buffer.isNotBlank()) parts += Part(buffer.toString(), inTable)
+        buffer.setLength(0)
+    }
+    text.lineSequence().forEach { line ->
+        val tableLine = line.count { it == '|' } >= 2
+        if (tableLine != inTable) {
+            flush()
+            inTable = tableLine
+        }
+        buffer.appendLine(line)
+    }
+    flush()
+    return parts
+}
+
+@Composable
+private fun MarkdownBlocks(
+    text: String,
+    style: TextStyle,
+) {
     val root =
         remember(text) {
             MarkdownParser(GFMFlavourDescriptor()).buildMarkdownTreeFromString(text)
         }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         root.children.forEach { block -> Block(block, text, style) }
     }
 }
