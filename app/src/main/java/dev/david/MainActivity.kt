@@ -72,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
     private var watching = false
+    private var watchingLinks = false
     private var openSession: String? = null
 
     /**
@@ -288,7 +289,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        watchLinks()
         advance()
+    }
+
+    /** Links are handed out while the app is on screen; see Opener for why. */
+    private fun watchLinks() {
+        if (watchingLinks) return
+        watchingLinks = true
+        Opener.watch(lifecycleScope, this, File(filesDir, "open")) {
+            !isFinishing && !isDestroyed && hasWindowFocus()
+        }
     }
 
     /** Re-evaluated on every resume, so returning from Settings is enough. */

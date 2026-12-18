@@ -48,7 +48,7 @@ class Agent(
         if (isOpenRouter) listOf("-e", File(root, "ext/media.js").path) else emptyList()
 
     private val tools =
-        "read,bash,edit,write,find,grep,ls,put_it_back,run_in_background" +
+        "read,bash,edit,write,find,grep,ls,put_it_back,open_link,run_in_background" +
             if (isOpenRouter) ",make_image,make_audio,make_music,make_video,set_media_location" else ""
 
     /** Reopening a conversation is a fresh process pointed at its file, not a command:
@@ -82,6 +82,8 @@ class Agent(
             *mediaArgs.toTypedArray(),
             "-e",
             File(root, "ext/jobs.js").path,
+            "-e",
+            File(root, "ext/open.js").path,
             // Discovery off, so a stray extension in the user's ~/.pi cannot load (and
             // cannot fail for want of jiti); ours is passed explicitly.
             "--no-extensions",
@@ -147,6 +149,8 @@ class Agent(
                 File(root, "media/${session?.let { File(it).nameWithoutExtension } ?: "default"}.json").path,
             )
             put("DAVID_UNDO", File(root, "undo").path)
+            // Where a tool asks for a link to be opened; the app answers in the same folder.
+            put("DAVID_OPEN", File(root, "open").path)
             // Python's prefix is the asset tree, not the launcher's directory. Its stdlib
             // and site-packages therefore live under filesDir, which is writable.
             put("PYTHONHOME", File(root, "usr").path)

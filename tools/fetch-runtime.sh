@@ -136,6 +136,7 @@ mkdir -p "$OUT/assets/ext"
 cp tools/guard.js "$OUT/assets/ext/guard.js"
 cp tools/media.js "$OUT/assets/ext/media.js"
 cp tools/jobs.js "$OUT/assets/ext/jobs.js"
+cp tools/open.js "$OUT/assets/ext/open.js"
 cp tools/poll-video.js "$OUT/assets/ext/poll-video.js"
 
 # Trust store: prefer the host's, else fall back to curl's bundle. Not hash-pinned
