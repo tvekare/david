@@ -64,6 +64,28 @@ export default function (pi) {
 	});
 
 	pi.registerTool({
+		name: "check_link",
+		label: "Check a link without opening it",
+		description:
+			"Ask whether something on the phone would handle a link, without leaving this app. " +
+			"Use it to try an app's link shapes before opening one; only the ones that answer " +
+			"yes will work with open_link.",
+		parameters: {
+			type: "object",
+			properties: {
+				uri: { type: "string", description: "The link to test" },
+				package: { type: "string", description: "Limit the test to this package" },
+			},
+			required: ["uri"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const text = await ask({ check: params.uri, package: params.package ?? "" });
+			return { content: [{ type: "text", text }] };
+		},
+	});
+
+	pi.registerTool({
 		name: "find_apps",
 		label: "Find apps on the phone",
 		description:

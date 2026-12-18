@@ -48,7 +48,7 @@ class Agent(
         if (isOpenRouter) listOf("-e", File(root, "ext/media.js").path) else emptyList()
 
     private val tools =
-        "read,bash,edit,write,find,grep,ls,put_it_back,open_link,find_apps,run_in_background" +
+        "read,bash,edit,write,find,grep,ls,put_it_back,open_link,check_link,find_apps,run_in_background" +
             if (isOpenRouter) ",make_image,make_audio,make_music,make_video,set_media_location" else ""
 
     /** Reopening a conversation is a fresh process pointed at its file, not a command:

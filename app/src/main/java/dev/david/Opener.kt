@@ -53,6 +53,7 @@ object Opener {
                 ?: return "That request could not be read."
         // An empty query means "list everything", so presence of the key is what matters.
         if (ask.has("find")) return apps(context, ask.optString("find"))
+        if (ask.has("check")) return resolve(context, ask.optString("check"), ask.optString("package"))
         val uri = ask.optString("uri")
         val packageName = ask.optString("package").takeIf { it.isNotBlank() }
         if (uri.isNullOrBlank()) return "That link was empty, so nothing was opened."
@@ -73,6 +74,32 @@ object Opener {
                 "Nothing on the phone handles that link."
             }
         }
+    }
+
+    /**
+     * Answers whether a link has a home without leaving this app, so candidate shapes can be
+     * tried before one of them throws the user into another app.
+     */
+    private fun resolve(
+        context: Context,
+        uri: String,
+        packageName: String,
+    ): String {
+        if (uri.isBlank()) return "That link was empty."
+        val scheme = uri.substringBefore(':').lowercase()
+        if (scheme !in SCHEMES) return "I can only open web, mail and phone links, but not that one."
+        val intent =
+            Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        packageName.takeIf { it.isNotBlank() }?.let { intent.setPackage(it) }
+        val pm = context.packageManager
+        val match =
+            pm.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?: return "Nothing on the phone handles that link."
+        val label =
+            runCatching {
+                pm.getApplicationLabel(pm.getApplicationInfo(match.activityInfo.packageName, 0)).toString()
+            }.getOrDefault(match.activityInfo.packageName)
+        return "Yes: $label handles it."
     }
 
     /**
