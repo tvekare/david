@@ -68,7 +68,10 @@ jobs:
       - name: The APK is an APK
         run: |
           ./tools/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
-          ./tools/check-apk.sh app/build/outputs/apk/release/app-release.apk
+          # Unsigned here: the release workflow is where signing happens.
+          for apk in app/build/outputs/apk/release/*.apk; do
+            ./tools/check-apk.sh "$apk"
+          done
 
       - name: Keep the APK
         if: github.ref == 'refs/heads/main'
