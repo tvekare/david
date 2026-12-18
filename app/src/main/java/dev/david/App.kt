@@ -232,6 +232,7 @@ fun App(
 
                 1 ->
                     SettingsScreen(
+                        root = root,
                         enterToSend = enterToSend,
                         onEnterToSend = onEnterToSend,
                         skills = skills,

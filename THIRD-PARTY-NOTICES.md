@@ -1,8 +1,8 @@
 # Third party
 
 The app itself is MIT. It runs other people's software, and this file is where that is
-acknowledged. None of it is in this repository: `tools/fetch-runtime.sh` fetches pinned
-releases at build time, and the APK distributes them.
+acknowledged. None of it is in this repository: `tools/fetch-runtime.sh` fetches the Termux
+packages current at build time, and the APK distributes them.
 
 | what | licence | from |
 |---|---|---|
@@ -28,9 +28,9 @@ honour it.
 
 ## Source offer
 
-Every GPL component above is an unmodified Termux package at the version pinned in
-`tools/fetch-runtime.sh`. That is the offer: the corresponding source is the Termux package
-repository, and the exact recipes are those versions. Release notes should repeat this rather than
+Every GPL component above is an unmodified Termux package, at the version recorded in
+`usr/versions.txt` inside the APK. That is the offer: the corresponding source is the Termux
+package repository, and the exact recipes are those versions. Release notes should repeat this rather than
 relying on someone finding this file.
 
 None of this is legal advice.

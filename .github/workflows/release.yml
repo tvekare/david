@@ -38,7 +38,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/david.jks"
           echo "DAVID_KEYSTORE=$RUNNER_TEMP/david.jks" >> "$GITHUB_ENV"
 
-      - name: Fetch the pinned runtime
+      - name: Fetch the runtime
         run: ./tools/fetch-runtime.sh
 
       - name: Build a signed release
@@ -54,14 +54,25 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "david-$TAG.apk"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "david-$TAG.apk"
 
+      - name: Release notes
+        run: |
+          {
+            echo "Signed release, arm64 only."
+            echo
+            echo "The runtime tracks the Termux packages current at build time. This build used:"
+            echo
+            echo '```'
+            cat runtime/versions.txt
+            echo '```'
+            echo
+            echo "The APK also distributes other people's software. The GPL components are"
+            echo "unmodified Termux packages; their source is the Termux package repository."
+            echo "See THIRD-PARTY-NOTICES.md."
+          } > notes.md
+
       - name: Publish
         uses: softprops/action-gh-release@v3
         with:
           files: david-*.apk
           fail_on_unmatched_files: true
-          body: |
-            Signed release, arm64 only.
-
-            The APK also distributes other people's software. The GPL components are
-            unmodified Termux packages at the versions pinned in `tools/fetch-runtime.sh`;
-            their source is the Termux package repository. See `THIRD-PARTY-NOTICES.md`.
+          body_path: notes.md

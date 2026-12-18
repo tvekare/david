@@ -65,13 +65,17 @@ client has to own:
 
 ## Packaging
 
-Everything is frozen at build time; the repository holds no binaries.
+The repository holds no binaries. The runtime is fetched at build time from the Termux packages
+current at that moment, deliberately: this is a toolkit, and shipping a Node that is two years old
+so a lockfile can stay unchanged would be the wrong trade. Every build records which versions it
+used in `usr/versions.txt`, inside the APK, and Settings shows that line. Release notes carry the
+same list.
 
 | piece | lives in | why |
 |---|---|---|
 | `node`, python's launcher | `jniLibs` | `nativeLibraryDir` is the only place exec is allowed on targetSdk 35 |
 | pi's bundle, the interpreter, stdlib, ca roots | `runtime.zip` asset | data: read and `dlopen`ed, never executed |
-| the rest | files | `tools/fetch-runtime.sh` fetches it, pinned by sha256 |
+| the rest | files | `tools/fetch-runtime.sh` fetches current Termux packages, hashes checked |
 
 `./tools/fetch-runtime.sh` downloads the Termux packages and pi's npm tarball into `runtime/`, which
 is gitignored. The app unpacks one zip on first launch and after each update into `filesDir`, then

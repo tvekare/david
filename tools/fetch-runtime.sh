@@ -2,8 +2,9 @@
 #
 # Fetches the frozen runtime into runtime/ so it never lives in git.
 #
-# Everything is pinned by version and sha256. Bump a row deliberately: a silent
-# update to a binary that gets executed on someone's phone is the whole risk.
+# Versions are resolved from the index Termux publishes, and every download is checked against
+# the hash that index gives. That keeps the toolkit current by design; what was used is written
+# into usr/versions.txt so a build can always be identified afterwards.
 #
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -17,38 +18,13 @@ JITI_URL="https://registry.npmjs.org/jiti/-/jiti-2.7.0.tgz"
 JITI_SHA="8dd0d365fb49c0e7cc42d6a00df6fb2da9056fc24492094346fc34ecdbcf28ca"
 
 # name|path|sha256 — versions are in the filenames on purpose.
-DEBS=(
-  "nodejs|pool/main/n/nodejs/nodejs_26.15.0-1_aarch64.deb|c4ed13b900268d643516456a2ee1b91d7b61963a0027f9de61a94d356c7b98da"
-  "libc++|pool/main/libc/libc++/libc++_30_aarch64.deb|53d0b84a7ba7459024257cb94d5b136fe13ef858567f65a8064b35950799f2ca"
-  "openssl|pool/main/o/openssl/openssl_1:4.1.1_aarch64.deb|7fc9cc8ce4e8212cabb70d782dbfdebffab1a42a5f9aee15b706be19e51a5368"
-  "c-ares|pool/main/c/c-ares/c-ares_1.34.9_aarch64.deb|623d84855e176f3f2a415d24c0e1d2f529356f4b5439bb3313e6d7ff0da4585c"
-  "libicu|pool/main/libi/libicu/libicu_79.1_aarch64.deb|83c980a010e957738e3567127801d66a1b9bd7e404a4fda98788048ee57d606c"
-  "libsqlite|pool/main/libs/libsqlite/libsqlite_3.55.0_aarch64.deb|0c8374c392f60b43eb61437dae1b30d1a45807960a6b80f356a398b6b722ea3a"
-  "zlib|pool/main/z/zlib/zlib_1.4_aarch64.deb|e3027565ae50bcd8ba5113c988b589754ae192c9cc3e6afbe3e4ed7c06b2598e"
-  "libffi|pool/main/libf/libffi/libffi_3.8.3_aarch64.deb|b02d4d1ce52c70c621f2c550d4b79b465b5ab4b89a0f29719657ccef946de73b"
-)
-
-# ---------------------------------------------------------------- python
-#
-# python3.14 is a 4.6 KB launcher linked against libpython3.14.so. Only that launcher
-# has to be executable (it goes to jniLibs); the interpreter, the stdlib and every
-# extension module are data, loaded by dlopen. PYTHONHOME points at usr/ so the
-# stdlib is found in filesDir rather than beside the launcher.
-PY_DEBS=(
-  "python|pool/main/p/python/python_3.14.10-3_aarch64.deb|ecf63afa6691dd41f7438caa6ca1aea3ec1e45b385c22ef8c2f8d54a074300b8"
-  "python-pip|pool/main/p/python-pip/python-pip_26.3.1_all.deb|40eeca91859b0ebf3ba7d578f1c78fb8439d03d0238eeeb3b9a7a98c672c3a46"
-  "gdbm|pool/main/g/gdbm/gdbm_1.26-1_aarch64.deb|c378de833aae3cf41f3028491ea11836479d9833ab653edc27d0c0e0e691d5c5"
-  "libandroid-posix-semaphore|pool/main/liba/libandroid-posix-semaphore/libandroid-posix-semaphore_0.1-4_aarch64.deb|0efa8677a0166315ba4e685863712eba0ca0a1732827492f38226e2723730c7a"
-  "libandroid-support|pool/main/liba/libandroid-support/libandroid-support_29-1_aarch64.deb|f2f145d6135ad4843ac9670153be3e3944dc1e6f1736d46d2306c28f2b86f517"
-  "libbz2|pool/main/libb/libbz2/libbz2_1.0.8-8_aarch64.deb|4335d7f060650b0aabef545d1334c2f9f280223d5962e13c24a00ec934b794ba"
-  "libcrypt|pool/main/libc/libcrypt/libcrypt_0.2-7_aarch64.deb|7b682171428cf10544313500367f918a02234b1647150db4358846640f1c1e0c"
-  "libexpat|pool/main/libe/libexpat/libexpat_2.11.0_aarch64.deb|ac744cb7cd047997da4410ca11d356ca9c952aa474b14a0032414d5677e0fbf1"
-  "liblzma|pool/main/libl/liblzma/liblzma_5.8.5_aarch64.deb|941f2d822b81dd649ff921d14c024f7823ae55d9ddb085292634a9eb430b0de7"
-  "ncurses|pool/main/n/ncurses/ncurses_6.6.20260307+really6.5.20250830_aarch64.deb|f44bbfdc3d42ec0217bffa978309390e59cea5a48a9a83226d4a496c42ad0b99"
-  "ncurses-ui-libs|pool/main/n/ncurses-ui-libs/ncurses-ui-libs_6.6.20260307+really6.5.20250830_aarch64.deb|7393f369009be189b3d4ec1f9b16ebd57621d6a1b22949ae07685573950d1f37"
-  "readline|pool/main/r/readline/readline_8.3.6_aarch64.deb|616cc73009bc0223f61caed8dd09455714455aa5ea5e180126e2f69c4c775136"
-  "zstd|pool/main/z/zstd/zstd_1.6.0_aarch64.deb|c487af7d68664585cc5187330acc7a7a054614cb742fcbb1d8a62e214bb3368a"
-)
+# The runtime tracks what Termux publishes now, on purpose: this is a toolkit, and shipping
+# a Node from two years ago because it was convenient would be worse than rebuilding. Each
+# build records the versions it used in usr/versions.txt, and that file travels inside the
+# APK. Fetching the index each time costs one request and removes every stale pin.
+NODE_PKGS=(nodejs libc++ openssl c-ares libicu libsqlite zlib libffi)
+PY_PKGS=(python python-pip gdbm libandroid-posix-semaphore libandroid-support libbz2 libcrypt libexpat liblzma ncurses ncurses-ui-libs readline zstd)
+INDEX_URL="$POOL/dists/stable/main/binary-aarch64/Packages.gz"
 
 # Closure of python3.14 plus every lib-dynload/*.so, resolved against the packages above.
 PY_LIBS=(
@@ -68,8 +44,7 @@ LIBS=(
 OUT=runtime
 
 # A prepared runtime can be used instead of rebuilding one. Termux deletes old package
-# versions from its pool, so the pinned fetch below stops working the day it does; the
-# app depended on those exact bytes, so the bytes are what gets pinned. Set
+# versions from its pool, so the fetch below stops working the day it does. Set
 # DAVID_RUNTIME_BUNDLE to a tar of assets/ and jniLibs/ and DAVID_RUNTIME_SHA to its
 # checksum, and this script only verifies and unpacks.
 if [ -n "${DAVID_RUNTIME_BUNDLE:-}" ]; then
@@ -95,6 +70,7 @@ need curl
 need ar
 need tar
 need zip
+need gzip
 
 fetch() {
   local url=$1 dest=$2 sha=$3
@@ -104,10 +80,37 @@ fetch() {
   [ "$got" = "$sha" ] || { echo "sha256 mismatch for $url" >&2; echo " expected $sha" >&2; echo " got      $got" >&2; exit 1; }
 }
 
-for row in "${DEBS[@]}" "${PY_DEBS[@]}"; do
-  IFS='|' read -r name path sha <<<"$row"
-  echo "fetch $name"
+echo "index"
+fetch_index() {
+  curl -fsSL "$INDEX_URL" | gzip -dc > "$OUT/tmp/Packages"
+  [ -s "$OUT/tmp/Packages" ] || { echo "empty package index" >&2; exit 1; }
+}
+fetch_index
+
+# name -> "path|sha256|version" from the index Termux publishes today.
+resolve() {
+  awk -v want="$1" '
+    BEGIN { RS = ""; FS = "\n" }
+    {
+      pkg = ""; ver = ""; file = ""; sha = ""
+      for (i = 1; i <= NF; i++) {
+        if ($i ~ /^Package: /) pkg = substr($i, 10)
+        else if ($i ~ /^Version: /) ver = substr($i, 10)
+        else if ($i ~ /^Filename: /) file = substr($i, 11)
+        else if ($i ~ /^SHA256: /) sha = substr($i, 9)
+      }
+      if (pkg == want) { print file "|" sha "|" ver; exit }
+    }' "$OUT/tmp/Packages"
+}
+
+VERSIONS=()
+for name in "${NODE_PKGS[@]}" "${PY_PKGS[@]}"; do
+  row=$(resolve "$name")
+  [ -n "$row" ] || { echo "Termux no longer lists $name; the index changed shape" >&2; exit 1; }
+  IFS='|' read -r path sha ver <<<"$row"
+  echo "fetch $name $ver"
   fetch "$POOL/$path" "$OUT/tmp/$name.deb" "$sha"
+  VERSIONS+=("$name $ver")
   member=$(ar t "$OUT/tmp/$name.deb" | grep '^data\.tar')
   case "$member" in
     *.xz) ar p "$OUT/tmp/$name.deb" "$member" | tar -xJ --warning=no-timestamp -C "$OUT/tmp/prefix" ;;
@@ -182,6 +185,12 @@ rm -rf "$OUT/tmp"
 # One archive instead of a directory walk: AssetManager.list() silently skipped whole
 # subtrees (539 of 1209 files, with no error), and a single stream cannot lie. Built last,
 # so every fix above is already in the tree.
+{
+  echo "fetched $(date -u +%Y-%m-%dT%H:%M:%SZ) from Termux stable, aarch64"
+  for row in "${VERSIONS[@]}"; do echo "$row"; done
+} > "$OUT/assets/usr/versions.txt"
+cp "$OUT/assets/usr/versions.txt" "$OUT/versions.txt"
+
 ( cd "$OUT/assets" && rm -f runtime.zip && zip -qr -6 runtime.zip usr pi ext && rm -rf usr pi ext )
 
 echo

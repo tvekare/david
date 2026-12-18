@@ -28,16 +28,21 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    root: File,
     enterToSend: Boolean,
     onEnterToSend: (Boolean) -> Unit,
     skills: List<Skills.Item>,
@@ -117,6 +122,32 @@ fun SettingsScreen(
             }
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)
+            }
+            // Not a setting: what this build actually ships, so nobody has to guess how old
+            // the toolkit is. The file is written by tools/fetch-runtime.sh.
+            val runtime by produceState<String?>(null, root) {
+                value =
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            val lines = File(root, "usr/versions.txt").readLines()
+                            val version = { name: String ->
+                                lines.firstOrNull { it.startsWith("$name ") }?.substringAfter(' ')
+                            }
+                            val date =
+                                lines.firstOrNull()?.substringAfter("fetched ")?.substringBefore('T')
+                            listOfNotNull(
+                                version("nodejs")?.let { "Node $it" },
+                                version("python")?.let { "Python $it" },
+                                date?.let { "fetched $it" },
+                            ).joinToString(", ")
+                        }.getOrNull()
+                    }
+            }
+            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+                Text("Runtime", style = MaterialTheme.typography.bodyLarge)
+                runtime?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             var skillsOpen by remember { mutableStateOf(false) }
 
