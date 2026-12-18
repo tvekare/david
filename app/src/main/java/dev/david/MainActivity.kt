@@ -654,16 +654,20 @@ class MainActivity : ComponentActivity() {
         val apiKey = secret.apiKey ?: return Outcome.Problem(NO_OPTS)
         val model = secret.model ?: return Outcome.Problem(NO_OPTS)
 
-        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, openSession, savedMedia)
+        // A reboot must continue the chat on screen. Only an explicit New chat leaves this
+        // null, and only then should the engine create a session of its own; otherwise every
+        // restart started a fresh file while the transcript still showed the old one.
+        val target = openSession ?: currentKey ?: prefs.getString(LAST_OPEN, null)
+        val a = Agent(root, File(applicationInfo.nativeLibraryDir), apiKey, model, roots, target, savedMedia)
         a.missingRuntime()?.let { return Outcome.Problem("Runtime problem — $it") }
         a.start()
         agent = a
 
         // The engine writes a session file as it starts; knowing its path is what lets the
         // drawer key a runner correctly and the transcript crossfade on identity.
-        val session = openingSession ?: newestSessionSince(started)
+        val session = target ?: newestSessionSince(started)
         // One-shot: leaving it set made every later reboot reopen the old conversation.
-        openingSession = openSession
+        openingSession = target
         openSession = null
         return Outcome.Ready(a, session)
     }
