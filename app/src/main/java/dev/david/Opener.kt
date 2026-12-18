@@ -51,7 +51,8 @@ object Opener {
         val ask =
             runCatching { JSONObject(request.readText()) }.getOrNull()
                 ?: return "That request could not be read."
-        ask.optString("find").takeIf { it.isNotBlank() }?.let { return apps(context, it) }
+        // An empty query means "list everything", so presence of the key is what matters.
+        if (ask.has("find")) return apps(context, ask.optString("find"))
         val uri = ask.optString("uri")
         val packageName = ask.optString("package").takeIf { it.isNotBlank() }
         if (uri.isNullOrBlank()) return "That link was empty, so nothing was opened."
