@@ -158,7 +158,9 @@ private fun BubbleList(
                 ) { Thinking(chat.status) }
             }
             items(shown, key = { it.id }) { bubble ->
-                BubbleRow(bubble) { id, yes -> chat.answer(id, yes) }
+                BubbleRow(bubble, streaming = chat.streaming(bubble)) { id, yes ->
+                    chat.answer(id, yes)
+                }
             }
         }
     }
@@ -185,6 +187,7 @@ private fun BubbleList(
 @Composable
 private fun BubbleRow(
     bubble: Chat.Bubble,
+    streaming: Boolean,
     answer: (String, Boolean) -> Unit,
 ) {
     Column(
@@ -193,14 +196,24 @@ private fun BubbleRow(
     ) {
         // Both sides are plain text. The user's is coloured and right-aligned; nothing is
         // boxed, so the transcript reads as one column of writing.
-        Revealing(
-            text = bubble.text,
-            reveal = bubble.reveal,
-            color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
-            createdAt = bubble.createdAt,
-            modifier = if (bubble.mine) Modifier.fillMaxWidth(0.85f) else Modifier,
-            align = if (bubble.mine) TextAlign.End else null,
-        )
+        if (!bubble.mine && !streaming && bubble.text.isNotBlank()) {
+            // Settled answers are markdown: the agent writes lists, bold and code, and showing
+            // the asterisks is the difference between finished and raw.
+            MarkdownText(
+                text = bubble.text,
+                modifier = Modifier.fillMaxWidth(),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        } else {
+            Revealing(
+                text = bubble.text,
+                reveal = bubble.reveal,
+                color = if (bubble.mine) MaterialTheme.colorScheme.primary else Color.Unspecified,
+                createdAt = bubble.createdAt,
+                modifier = if (bubble.mine) Modifier.fillMaxWidth(0.85f) else Modifier,
+                align = if (bubble.mine) TextAlign.End else null,
+            )
+        }
 
         val id = bubble.confirmId
         if (bubble.answerable && id != null) {

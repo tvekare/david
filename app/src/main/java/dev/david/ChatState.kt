@@ -53,6 +53,9 @@ class Chat(
     var status by mutableStateOf<String?>(null)
         private set
 
+    /** Whether this bubble is still being written; settled text renders as markdown. */
+    fun streaming(bubble: Bubble): Boolean = current === bubble
+
     val usable: Boolean get() = agent != null
 
     /** Identity of the transcript, so switching chats can crossfade. */
