@@ -79,7 +79,12 @@ object Protocol {
             }
 
             "tool_execution_start" ->
-                Event.Working(wordFor(o.optString("toolName"), o.optJSONObject("input")))
+                Event.Working(
+                    wordFor(
+                        o.optString("toolName"),
+                        o.optJSONObject("args") ?: o.optJSONObject("input"),
+                    ),
+                )
 
             "agent_settled" -> Event.Settled
 
@@ -109,7 +114,15 @@ private fun wordFor(
 ): String =
     when (tool) {
         "read", "ls", "find", "grep" -> "looking in " + containerName(input?.optString("path") ?: "")
-        "bash" -> verbFor((input?.optString("command") ?: "").trim().split(Regex("\\s+")).firstOrNull())
+        // The command itself, shortened: a status line that says "running" says nothing.
+        "bash" ->
+            (input?.optString("command") ?: "")
+                .trim()
+                .lineSequence()
+                .firstOrNull()
+                ?.take(70)
+                ?.takeIf { it.isNotBlank() }
+                ?: "running a command"
         "write", "edit" -> "writing"
         "make_image" -> "drawing"
         "make_audio" -> "recording"
@@ -117,6 +130,9 @@ private fun wordFor(
         "make_video" -> "rendering"
         "run_in_background" -> "queueing"
         "put_it_back" -> "restoring"
+        "open_link" -> "opening a link"
+        "check_link" -> "checking a link"
+        "find_apps" -> "looking at your apps"
         "set_media_location" -> "moving"
         else -> "working"
     }

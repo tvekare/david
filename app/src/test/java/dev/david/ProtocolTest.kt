@@ -25,21 +25,21 @@ class ProtocolTest {
     }
 
     @Test
-    fun `a tool call becomes one plain word`() {
+    fun `a tool call becomes a short status line`() {
         assertEquals(
-            Event.Working("running"),
+            Event.Working("running a command"),
             Protocol.decode("""{"type":"tool_execution_start","toolName":"bash"}"""),
         )
         assertEquals(
             Event.Working("looking in Download"),
             Protocol.decode(
-                """{"type":"tool_execution_start","toolName":"grep","input":{"path":"/storage/emulated/0/Download/a.txt"}}""",
+                """{"type":"tool_execution_start","toolName":"grep","args":{"path":"/storage/emulated/0/Download/a.txt"}}""",
             ),
         )
         assertEquals(
-            Event.Working("unpacking"),
+            Event.Working("unzip -o a.zip -d /storage/emulated/0/Download"),
             Protocol.decode(
-                """{"type":"tool_execution_start","toolName":"bash","input":{"command":"unzip -o a.zip -d /storage/emulated/0/Download"}}""",
+                """{"type":"tool_execution_start","toolName":"bash","args":{"command":"unzip -o a.zip -d /storage/emulated/0/Download"}}""",
             ),
         )
         // Still nothing for the end of a call: the word is replaced by the next one.

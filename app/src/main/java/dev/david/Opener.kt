@@ -21,6 +21,7 @@ import java.io.File
  * cannot turn an arbitrary URI into an intent.
  */
 object Opener {
+    /** Always fine: they go to a handler the system already chose for everyone. */
     private val SCHEMES = setOf("http", "https", "mailto", "tel")
 
     fun watch(
@@ -28,6 +29,8 @@ object Opener {
         context: Context,
         directory: File,
         awake: () -> Boolean,
+        approved: (String) -> Boolean,
+        approve: suspend (String, String) -> Boolean,
     ) {
         val queue = File(directory, "queue").apply { mkdirs() }
         scope.launch(Dispatchers.IO) {
@@ -35,7 +38,9 @@ object Opener {
                 val requests = queue.listFiles()?.sortedBy { it.name }.orEmpty()
                 for (request in requests) {
                     val reply = File(queue, request.nameWithoutExtension + ".done")
-                    if (!reply.exists()) reply.writeText(handle(context, request, awake()))
+                    if (!reply.exists()) {
+                        reply.writeText(handle(context, request, awake(), approved, approve))
+                    }
                     request.delete()
                 }
                 delay(200)
@@ -43,10 +48,12 @@ object Opener {
         }
     }
 
-    private fun handle(
+    private suspend fun handle(
         context: Context,
         request: File,
         awake: Boolean,
+        approved: (String) -> Boolean,
+        approve: suspend (String, String) -> Boolean,
     ): String {
         val ask =
             runCatching { JSONObject(request.readText()) }.getOrNull()
@@ -58,9 +65,28 @@ object Opener {
         val packageName = ask.optString("package").takeIf { it.isNotBlank() }
         if (uri.isNullOrBlank()) return "That link was empty, so nothing was opened."
         val scheme = uri.substringBefore(':').lowercase()
-        if (scheme !in SCHEMES) return "I can open web, mail and phone links, but not that one."
         // Android refuses to launch an activity from the background, and it does so silently.
         if (!awake) return "Android only allows another app to open while this one is on screen."
+        if (scheme !in SCHEMES) {
+            val app = packageName ?: return "Name the app for that link, so it goes to the right place."
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(app)
+            val label =
+                context.packageManager
+                    .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+                    ?.activityInfo
+                    ?.packageName
+                    ?.let { pkg ->
+                        runCatching {
+                            context.packageManager
+                                .getApplicationLabel(
+                                    context.packageManager.getApplicationInfo(pkg, 0),
+                                ).toString()
+                        }.getOrDefault(pkg)
+                    }
+                    ?: return "That app is not installed, or it does not accept that link."
+            val key = "$app|$scheme"
+            if (!approved(key) && !approve(label, key)) return "Not opened."
+        }
         val intent =
             Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         packageName?.let { intent.setPackage(it) }
@@ -87,7 +113,10 @@ object Opener {
     ): String {
         if (uri.isBlank()) return "That link was empty."
         val scheme = uri.substringBefore(':').lowercase()
-        if (scheme !in SCHEMES) return "I can only open web, mail and phone links, but not that one."
+        // App-specific shapes are only meaningful together with their app.
+        if (scheme !in SCHEMES && packageName.isBlank()) {
+            return "Name the app for that link, so the test means something."
+        }
         val intent =
             Intent(Intent.ACTION_VIEW, Uri.parse(uri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         packageName.takeIf { it.isNotBlank() }?.let { intent.setPackage(it) }

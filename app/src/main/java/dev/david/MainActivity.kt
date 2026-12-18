@@ -15,7 +15,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -73,6 +76,33 @@ class MainActivity : ComponentActivity() {
     private var savedMedia by mutableStateOf(MediaSelection())
     private var watching = false
     private var watchingLinks = false
+    private var openAsk by mutableStateOf<OpenAsk?>(null)
+
+    /** Approvals are per app and scheme, and remembered: the question is about the app, not the URI. */
+    private val openApproved: MutableSet<String> by lazy {
+        (prefs.getStringSet(OPEN_OK, emptySet()) ?: emptySet()).toMutableSet()
+    }
+
+    private class OpenAsk(
+        val label: String,
+        val key: String,
+        val done: kotlinx.coroutines.CompletableDeferred<Boolean>,
+    )
+
+    private suspend fun askOpen(
+        label: String,
+        key: String,
+    ): Boolean {
+        val ask = OpenAsk(label, key, kotlinx.coroutines.CompletableDeferred())
+        withContext(Dispatchers.Main) { openAsk = ask }
+        val yes = ask.done.await()
+        if (yes) {
+            openApproved += ask.key
+            prefs.edit().putStringSet(OPEN_OK, openApproved).apply()
+        }
+        return yes
+    }
+
     private var openSession: String? = null
 
     /**
@@ -269,6 +299,38 @@ class MainActivity : ComponentActivity() {
                             )
                     }
 
+                    openAsk?.let { ask ->
+                        AlertDialog(
+                            onDismissRequest = {
+                                ask.done.complete(false)
+                                openAsk = null
+                            },
+                            title = { Text("Open it in ${ask.label}?") },
+                            text = {
+                                Text(
+                                    "david wants to hand a link to ${ask.label}. Allowing it means " +
+                                        "this will not ask again for that app.",
+                                )
+                            },
+                            confirmButton = {
+                                TextButton(
+                                    onClick = {
+                                        ask.done.complete(true)
+                                        openAsk = null
+                                    },
+                                ) { Text("Allow") }
+                            },
+                            dismissButton = {
+                                TextButton(
+                                    onClick = {
+                                        ask.done.complete(false)
+                                        openAsk = null
+                                    },
+                                ) { Text("Not now") }
+                            },
+                        )
+                    }
+
                     AnimatedVisibility(
                         visible = splash,
                         enter = fadeIn(tween(1)),
@@ -297,9 +359,14 @@ class MainActivity : ComponentActivity() {
     private fun watchLinks() {
         if (watchingLinks) return
         watchingLinks = true
-        Opener.watch(lifecycleScope, this, File(filesDir, "open")) {
-            !isFinishing && !isDestroyed && hasWindowFocus()
-        }
+        Opener.watch(
+            lifecycleScope,
+            this,
+            File(filesDir, "open"),
+            awake = { !isFinishing && !isDestroyed && hasWindowFocus() },
+            approved = { openApproved.contains(it) },
+            approve = { label, key -> askOpen(label, key) },
+        )
     }
 
     /** Re-evaluated on every resume, so returning from Settings is enough. */
@@ -312,14 +379,17 @@ class MainActivity : ComponentActivity() {
         agent?.close()
         agent = null
 
-        // Come back to where you were: newest session first, rather than a fresh empty chat.
+        // Come back to where you were. The remembered chat wins over "newest file": an engine
+        // started without a session writes a new, empty one, and that file is newer.
         if (currentKey == null && openSession == null) {
+            val remembered = prefs.getString(LAST_OPEN, null)?.takeIf { File(it).isFile }
             openSession =
-                Sessions
-                    .list(filesDir)
-                    .firstOrNull()
-                    ?.file
-                    ?.path
+                remembered
+                    ?: Sessions
+                        .list(filesDir)
+                        .firstOrNull()
+                        ?.file
+                        ?.path
         }
 
         when {
@@ -622,5 +692,6 @@ class MainActivity : ComponentActivity() {
         const val NOTIFY = "notify_finished"
         const val NOTIFY_SOUND = "notify_sound"
         const val ENTER_TO_SEND = "enter_to_send"
+        const val OPEN_OK = "open_approved"
     }
 }

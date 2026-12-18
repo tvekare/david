@@ -44,8 +44,8 @@ run.
   resumes from where it stopped rather than beginning again.
 - **Find and tidy.** What is eating my storage, which files are duplicates, where did that download
   go.
-- **Open links.** Hand a web address, mail address or phone number to the app that handles it,
-  instead of pasting it back at you.
+- **Open links and other apps.** Hand a web address, mail address or phone number to the app
+  that handles it, or a link an installed app understands, once you have allowed that app.
 - **Generate media.** Images, video, speech and music, if your key is from OpenRouter.
 - **Skills.** When you ask for the same kind of job again, the app can write it down as a skill and
   reuse it. You can read the skills you have, and import existing ones.
