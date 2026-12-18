@@ -49,6 +49,8 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           ./gradlew --no-daemon :app:assembleRelease
+          # Never publish an APK Android would refuse to install.
+          ./tools/check-apk.sh app/build/outputs/apk/release/app-release.apk
           cp app/build/outputs/apk/release/app-release.apk "david-$TAG.apk"
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs "david-$TAG.apk"
 

@@ -66,6 +66,24 @@ LIBS=(
 )
 
 OUT=runtime
+
+# A prepared runtime can be used instead of rebuilding one. Termux deletes old package
+# versions from its pool, so the pinned fetch below stops working the day it does; the
+# app depended on those exact bytes, so the bytes are what gets pinned. Set
+# DAVID_RUNTIME_BUNDLE to a tar of assets/ and jniLibs/ and DAVID_RUNTIME_SHA to its
+# checksum, and this script only verifies and unpacks.
+if [ -n "${DAVID_RUNTIME_BUNDLE:-}" ]; then
+  : "${DAVID_RUNTIME_SHA:?DAVID_RUNTIME_SHA must accompany DAVID_RUNTIME_BUNDLE}"
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+  curl -fsSL -o "$work/runtime.tar" "$DAVID_RUNTIME_BUNDLE"
+  echo "$DAVID_RUNTIME_SHA  $work/runtime.tar" | sha256sum -c -
+  rm -rf "$OUT"
+  mkdir -p "$OUT"
+  tar -xf "$work/runtime.tar" -C "$OUT"
+  echo "runtime unpacked from $DAVID_RUNTIME_BUNDLE"
+  exit 0
+fi
 PREFIX=data/data/com.termux/files/usr
 export TMPDIR="$PWD/$OUT/tmp"
 

@@ -64,6 +64,12 @@ jobs:
       - name: Format, tests, lint, assemble
         run: ./gradlew --no-daemon spotlessCheck :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
 
+      # A packaging step can succeed while writing an APK with no manifest or resources.
+      - name: The APK is an APK
+        run: |
+          ./tools/check-apk.sh app/build/outputs/apk/debug/app-debug.apk
+          ./tools/check-apk.sh app/build/outputs/apk/release/app-release.apk
+
       - name: Keep the APK
         if: github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v7
