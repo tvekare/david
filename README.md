@@ -46,6 +46,8 @@ run.
   go.
 - **Open links and other apps.** Hand a web address, mail address or phone number to the app
   that handles it, or a link an installed app understands, once you have allowed that app.
+- **Send a file to another app.** Share one file, read-only, with whatever app you name: a PDF to
+  your mail, a voice note to a chat, a photo to a printer.
 - **Generate media.** Images, video, speech and music, if your key is from OpenRouter.
 - **Skills.** When you ask for the same kind of job again, the app can write it down as a skill and
   reuse it. You can read the skills you have, and import existing ones.

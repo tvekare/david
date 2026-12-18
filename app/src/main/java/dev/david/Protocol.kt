@@ -123,7 +123,9 @@ private fun wordFor(
                 ?.take(70)
                 ?.takeIf { it.isNotBlank() }
                 ?: "running a command"
-        "write", "edit" -> "writing"
+        "write" -> "writing " + fileName(input?.optString("path"))
+        "edit" -> "editing " + fileName(input?.optString("path"))
+        "share_file" -> "sharing " + fileName(input?.optString("path"))
         "make_image" -> "drawing"
         "make_audio" -> "recording"
         "make_music" -> "composing"
@@ -136,6 +138,9 @@ private fun wordFor(
         "set_media_location" -> "moving"
         else -> "working"
     }
+
+/** Just the name: which file is being changed matters, the folder usually does not. */
+private fun fileName(path: String?): String = path?.substringAfterLast('/')?.takeIf { it.isNotBlank() } ?: "a file"
 
 /** The folder a path names, as a person would say it. */
 private fun containerName(path: String): String {

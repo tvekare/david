@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.content.FileProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -61,6 +62,15 @@ object Opener {
         // An empty query means "list everything", so presence of the key is what matters.
         if (ask.has("find")) return apps(context, ask.optString("find"))
         if (ask.has("check")) return resolve(context, ask.optString("check"), ask.optString("package"))
+        if (ask.has("share")) {
+            return share(
+                context,
+                ask.optString("share"),
+                ask.optString("type"),
+                ask.optString("package"),
+                awake,
+            )
+        }
         val uri = ask.optString("uri")
         val packageName = ask.optString("package").takeIf { it.isNotBlank() }
         if (uri.isNullOrBlank()) return "That link was empty, so nothing was opened."
@@ -101,6 +111,65 @@ object Opener {
             }
         }
     }
+
+    /**
+     * Hands one file to another app as a content:// URI that grants read access to that file
+     * alone. The receiving app gets no path and no folder, only the one URI.
+     */
+    private fun share(
+        context: Context,
+        path: String,
+        declaredType: String,
+        packageName: String,
+        awake: Boolean,
+    ): String {
+        val file = File(path)
+        if (!file.isFile) return "There is no file at that path."
+        if (!awake) return "Android only allows another app to open while this one is on screen."
+        val type = declaredType.ifBlank { mimeOf(file.name) }
+        val uri =
+            runCatching {
+                FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            }.getOrElse { return "That file is outside the folders this app can share." }
+        val send =
+            Intent(Intent.ACTION_SEND).apply {
+                this.type = type
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (packageName.isNotBlank()) setPackage(packageName)
+            }
+        val intent =
+            if (packageName.isBlank()) {
+                Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            } else {
+                send
+            }
+        return try {
+            context.startActivity(intent)
+            "Shared ${file.name} as $type."
+        } catch (e: ActivityNotFoundException) {
+            "No app there accepts ${file.name}."
+        }
+    }
+
+    /** Enough of a table to be useful; the receiver trusts the type more than the name. */
+    private fun mimeOf(name: String): String =
+        when (name.substringAfterLast('.', "").lowercase()) {
+            "txt", "log", "md" -> "text/plain"
+            "pdf" -> "application/pdf"
+            "zip" -> "application/zip"
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "mp3" -> "audio/mpeg"
+            "m4a" -> "audio/mp4"
+            "wav" -> "audio/wav"
+            "mp4" -> "video/mp4"
+            "json" -> "application/json"
+            "csv" -> "text/csv"
+            else -> "application/octet-stream"
+        }
 
     /**
      * Answers whether a link has a home without leaving this app, so candidate shapes can be

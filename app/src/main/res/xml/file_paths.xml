@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Paths this app may hand out as content:// URIs. Shared storage is the point: the files
+     a person wants to send live in Download, Pictures and friends, not in the app's sandbox. -->
+<paths>
+    <external-path name="shared" path="." />
+    <external-files-path name="external_files" path="." />
+    <files-path name="internal" path="." />
+    <cache-path name="cache" path="." />
+</paths>

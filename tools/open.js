@@ -64,6 +64,32 @@ export default function (pi) {
 	});
 
 	pi.registerTool({
+		name: "share_file",
+		label: "Share a file with an app",
+		description:
+			"Hand one file to another app, the way the share sheet does. The app receives it " +
+			"read-only and gets no access to anything else. Name a package to skip the chooser.",
+		parameters: {
+			type: "object",
+			properties: {
+				path: { type: "string", description: "Absolute path of the file to share" },
+				type: { type: "string", description: "MIME type, if you know it better than the name does" },
+				package: { type: "string", description: "App to send straight to, instead of a chooser" },
+			},
+			required: ["path"],
+			additionalProperties: false,
+		},
+		async execute(_id, params) {
+			const text = await ask({
+				share: params.path,
+				type: params.type ?? "",
+				package: params.package ?? "",
+			});
+			return { content: [{ type: "text", text }] };
+		},
+	});
+
+	pi.registerTool({
 		name: "check_link",
 		label: "Check a link without opening it",
 		description:
