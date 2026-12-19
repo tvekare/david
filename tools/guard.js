@@ -17,7 +17,7 @@
  */
 
 import { cp, mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 const PATH_TOOLS = new Set(["read", "write", "edit", "ls", "find", "grep"]);
@@ -126,7 +126,16 @@ export function check(toolName, input, roots) {
 						: "";
 			// Name the things being changed: "in Download" is not enough to judge a yes.
 			const paths = absolutePathsIn(input?.command).filter((p) => inside(p, roots));
-			const names = paths.map((p) => p.split("/").filter(Boolean).pop() || p);
+			// A folder mentioned alongside the file (an ls after the rm) is context, not the
+			// thing being changed; naming it makes the question harder to answer, not easier.
+			const files = paths.filter((p) => {
+				try {
+					return !statSync(p).isDirectory();
+				} catch {
+					return true;
+				}
+			});
+			const names = [...new Set((files.length ? files : paths).map((p) => p.split("/").filter(Boolean).pop() || p))];
 			const listed =
 				names.length === 1
 					? names[0]
