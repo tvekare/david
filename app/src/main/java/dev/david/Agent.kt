@@ -204,10 +204,8 @@ class Agent(
         send(JSONObject().put("id", "p$ids").put("type", "prompt").put("message", text))
     }
 
-    fun newSession() {
-        ids += 1
-        send(JSONObject().put("id", "n$ids").put("type", "new_session"))
-    }
+    /** Resets the engine's session and waits for the engine to confirm it. */
+    suspend fun newSession(): JSONObject = request("new_session")
 
     suspend fun switchSession(path: String): JSONObject = request("switch_session", "sessionPath" to path)
 

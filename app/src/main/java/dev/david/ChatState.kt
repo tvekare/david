@@ -167,7 +167,14 @@ class Chat(
         bubbles.clear()
         current = null
         markBusy(false)
-        agent?.newSession()
+        val a = agent ?: return
+        // Tracked, because a message sent right after this must wait for the reset: firing
+        // both at once is what left a prompt unanswered.
+        resetting =
+            scope.launch {
+                runCatching { a.newSession() }
+                resetting = null
+            }
     }
 
     /** Tell the engine what happened while it was not running, so its next turn has context. */
@@ -200,14 +207,29 @@ class Chat(
     private var heldWord: String? = null
     private var settlePending = false
 
+    /** The in-flight session reset, if any. Sends wait for it instead of racing it. */
+    private var resetting: kotlinx.coroutines.Job? = null
+
     fun send() {
-        val a = agent
         val text = draft.trim()
         if (text.isEmpty() || busy) return
         draft = ""
         bubbles += Bubble(mine = true, text)
         current = null
         markBusy(true)
+        val reset = resetting
+        if (reset != null) {
+            scope.launch {
+                reset.join()
+                deliver(text)
+            }
+        } else {
+            deliver(text)
+        }
+    }
+
+    private fun deliver(text: String) {
+        val a = agent
         if (a == null) {
             // The engine boots in the background; dropping the first message silently was
             // the worst possible answer to someone who just typed it.

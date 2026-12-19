@@ -379,9 +379,9 @@ class MainActivity : ComponentActivity() {
             return
         }
         seedText = null
-        // No session reset here. Asking the engine to start a new session and then sending
-        // in the same breath is what left a send waiting forever; the text goes into the chat
-        // that is open, and a new chat is one tap away.
+        // A selection starts a new chat. The reset is asynchronous, but a send now waits for
+        // it, so the two no longer race.
+        chat.newChat()
         chat.draft = text
     }
 
