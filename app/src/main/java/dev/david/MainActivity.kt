@@ -369,6 +369,15 @@ class MainActivity : ComponentActivity() {
      */
     private fun applySeed(chat: Chat) {
         val text = seedText ?: return
+        if (!chat.usable) {
+            // An idle runner has no engine behind it, and a disabled field would swallow the
+            // selection. Bring a fresh one up; the seed applies when it is ready.
+            openSession = null
+            currentKey = null
+            bootedFor = null
+            advance()
+            return
+        }
         seedText = null
         if (chat.bubbles.isNotEmpty()) chat.newChat()
         chat.draft = text
