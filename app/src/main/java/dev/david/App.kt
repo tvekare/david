@@ -18,6 +18,8 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -54,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -141,7 +144,7 @@ fun App(
     // Back walks out one level and then opens the chat list, rather than leaving.
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && settings) { settings = false }
-    BackHandler(enabled = openSkill == null && !settings) { scope.launch { drawer.open() } }
+    BackHandler(enabled = openSkill == null && !settings) { scope.launch { drawer.snapTo(DrawerValue.Open) } }
 
     ModalNavigationDrawer(
         drawerState = drawer,
@@ -161,13 +164,28 @@ fun App(
                                     // Ripple and a real touch height: a tap with no feedback is
                                     // indistinguishable from a swallowed one.
                                     .heightIn(min = 48.dp)
-                                    .combinedClickable(
-                                        onClick = {
-                                            android.util.Log.i("david", "open ${session.file.path}")
-                                            chat.open(session.file.path)
-                                            scope.launch { drawer.close() }
+                                    // While the sheet is still sliding, a tap is cancelled
+                                    // before release, so the first tap of every other switch
+                                    // was lost. Press opens immediately in that window; once the
+                                    // drawer is settled, tap and long-press behave normally.
+                                    .then(
+                                        if (drawer.isOpen) {
+                                            Modifier.combinedClickable(
+                                                onClick = {
+                                                    chat.open(session.file.path)
+                                                    scope.launch { drawer.close() }
+                                                },
+                                                onLongClick = { doomed = session },
+                                            )
+                                        } else {
+                                            Modifier.pointerInput(session.file.path) {
+                                                awaitEachGesture {
+                                                    awaitFirstDown(requireUnconsumed = false)
+                                                    chat.open(session.file.path)
+                                                    scope.launch { drawer.close() }
+                                                }
+                                            }
                                         },
-                                        onLongClick = { doomed = session },
                                     ),
                             ) {
                                 SessionTitle(
@@ -249,7 +267,7 @@ fun App(
                         onBack = { settings = false },
                     )
 
-                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.open() } })
+                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.snapTo(DrawerValue.Open) } })
             }
         }
     }
