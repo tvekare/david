@@ -146,20 +146,22 @@ fun App(
     // Back walks out one level and then opens the chat list, rather than leaving.
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && settings) { settings = false }
-    BackHandler(enabled = openSkill == null && !settings) { scope.launch { drawer.snapTo(DrawerValue.Open) } }
+    BackHandler(enabled = openSkill == null && !settings) {
+        scope.launch { drawer.snapTo(DrawerValue.Open) }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = depth == 0,
         drawerContent = {
-            // The panel appears at once so a row is where the finger lands, but fades in so
-            // it does not flash. Closing still slides.
-            val shown by animateFloatAsState(if (drawer.isOpen) 1f else 0f, tween(180), label = "drawer")
+            // The panel is positioned at once so rows are where the finger lands, and slides
+            // visually over it: an animated hit area is what used to swallow the first tap.
+            val slide by animateFloatAsState(if (drawer.isOpen) 0f else -1f, tween(160), label = "drawer")
             ModalDrawerSheet {
                 Column(
                     Modifier
                         .fillMaxHeight()
-                        .graphicsLayer { alpha = shown }
+                        .graphicsLayer { translationX = slide * size.width }
                         .padding(vertical = 8.dp, horizontal = 12.dp),
                 ) {
                     LazyColumn(Modifier.weight(1f)) {
@@ -273,7 +275,8 @@ fun App(
                         onBack = { settings = false },
                     )
 
-                else -> ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.snapTo(DrawerValue.Open) } })
+                else ->
+                    ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.snapTo(DrawerValue.Open) } })
             }
         }
     }

@@ -145,6 +145,7 @@ class MainActivity : ComponentActivity() {
             )
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
+        (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -348,6 +349,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
+        (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -360,11 +362,15 @@ class MainActivity : ComponentActivity() {
         advance()
     }
 
-    /** A selection arrives as a new chat with the text already in the field. */
+    /**
+     * A selection arrives as a new chat with the text already in the field. An engine that was
+     * just started is not asked to reset its session: that request is what used to leave a send
+     * waiting forever.
+     */
     private fun applySeed(chat: Chat) {
         val text = seedText ?: return
         seedText = null
-        chat.newChat()
+        if (chat.bubbles.isNotEmpty()) chat.newChat()
         chat.draft = text
     }
 
