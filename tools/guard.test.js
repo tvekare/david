@@ -50,7 +50,8 @@ test("destruction asks first, and says so in words a person can act on", () => {
 	const d = check("bash", { command: "rm -rf /storage/emulated/0/Pictures/tmp" }, ROOTS);
 	assert.ok(d.confirm);
 	assert.ok(!d.confirm.message.includes("rm -rf"));
-	assert.match(d.confirm.title + " " + d.confirm.message, /can delete or overwrite/);
+	assert.match(d.confirm.title, /^Delete /);
+	assert.match(d.confirm.message, /removes it for good/);
 });
 
 test("the question names the folder being touched, not the first granted one", () => {

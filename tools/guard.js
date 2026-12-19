@@ -25,6 +25,28 @@ const SHARED_STORAGE = ["/storage/", "/sdcard/", "/mnt/sdcard/"];
 const DESTRUCTIVE =
 	/\b(rm|rmdir|shred|truncate)\b|\bdd\s|\bsed\s+-i\b|\bmv\b|\bgit\s+(reset|clean|checkout\s+--)\b/i;
 
+/** One verb for the question, from the first destructive thing the command does. */
+function verbOf(command) {
+	if (/\brm\b|\brmdir\b|\bshred\b|\bfind\b.*-delete/.test(command)) return "Delete";
+	if (/\bmv\b/.test(command)) return "Move";
+	if (/\btruncate\b|\bdd\s|\bsed\s+-i\b|>/.test(command)) return "Overwrite";
+	if (/\bgit\s+(reset|clean|checkout\s+--)\b/.test(command)) return "Discard changes in";
+	return "Change";
+}
+
+function messageFor(verb) {
+	switch (verb) {
+		case "Delete":
+			return "This removes it for good. Only say yes if it is the thing you meant to delete.";
+		case "Move":
+			return "It will be moved or renamed, so the old path will no longer hold it.";
+		case "Overwrite":
+			return "Its current contents will be replaced, and there is no undo unless a copy is kept.";
+		default:
+			return "The next step can change those files. Only say yes if it is what you asked for.";
+	}
+}
+
 export function normalize(p) {
 	const s = String(p ?? "").replace(/\/+$/, "");
 	return s === "" ? "/" : s;
@@ -142,15 +164,16 @@ export function check(toolName, input, roots) {
 					: names.length === 2
 						? `${names[0]} and ${names[1]}`
 						: `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
+			// Deleted, moved and overwritten are different mistakes: say which one this is.
+			const verb = verbOf(String(input?.command ?? ""));
 			return {
 				destructive: true,
 				paths,
 				confirm: {
 					title: names.length
-						? `Change ${listed} ${where}?`.replace("  ", " ")
-						: `Change your files ${where}?`.replace("  ", " "),
-					message:
-						"The next step can delete or overwrite that. Only say yes if it is what you asked for.",
+						? `${verb} ${listed} ${where}?`.replace("  ", " ")
+						: `${verb} your files ${where}?`.replace("  ", " "),
+					message: messageFor(verb),
 				},
 			};
 		}
