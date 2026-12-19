@@ -6,6 +6,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -56,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,10 +152,14 @@ fun App(
         drawerState = drawer,
         gesturesEnabled = depth == 0,
         drawerContent = {
+            // The panel appears at once so a row is where the finger lands, but fades in so
+            // it does not flash. Closing still slides.
+            val shown by animateFloatAsState(if (drawer.isOpen) 1f else 0f, tween(180), label = "drawer")
             ModalDrawerSheet {
                 Column(
                     Modifier
                         .fillMaxHeight()
+                        .graphicsLayer { alpha = shown }
                         .padding(vertical = 8.dp, horizontal = 12.dp),
                 ) {
                     LazyColumn(Modifier.weight(1f)) {

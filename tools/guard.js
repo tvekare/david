@@ -124,12 +124,24 @@ export function check(toolName, input, roots) {
 					: touched.length > 1
 						? `in ${touched.slice(0, -1).join(", ")} and ${touched[touched.length - 1]}`
 						: "";
+			// Name the things being changed: "in Download" is not enough to judge a yes.
+			const paths = absolutePathsIn(input?.command).filter((p) => inside(p, roots));
+			const names = paths.map((p) => p.split("/").filter(Boolean).pop() || p);
+			const listed =
+				names.length === 1
+					? names[0]
+					: names.length === 2
+						? `${names[0]} and ${names[1]}`
+						: `${names.slice(0, 2).join(", ")} and ${names.length - 2} more`;
 			return {
 				destructive: true,
-				paths: absolutePathsIn(input?.command).filter((p) => inside(p, roots)),
+				paths,
 				confirm: {
-					title: `Change your files ${where}?`.replace("  ", " "),
-					message: "The next step can delete or overwrite things there. Only say yes if that's what you asked for.",
+					title: names.length
+						? `Change ${listed} ${where}?`.replace("  ", " ")
+						: `Change your files ${where}?`.replace("  ", " "),
+					message:
+						"The next step can delete or overwrite that. Only say yes if it is what you asked for.",
 				},
 			};
 		}
