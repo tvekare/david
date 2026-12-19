@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
     private var savedKey by mutableStateOf<String?>(null)
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
+    private var seedText: String? = null
     private var watching = false
     private var watchingLinks = false
     private var openAsk by mutableStateOf<OpenAsk?>(null)
@@ -142,6 +143,8 @@ class MainActivity : ComponentActivity() {
                 music = secret.media("music") ?: MediaSelection.DEFAULT_MUSIC,
                 video = secret.media("video") ?: MediaSelection.DEFAULT_VIDEO,
             )
+        // Selected text from the system popover, if that is how this launch started.
+        seedText = intent?.getStringExtra(EXTRA_TEXT)
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -343,6 +346,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        // Selected text from the system popover, if that is how this launch started.
+        seedText = intent?.getStringExtra(EXTRA_TEXT)
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
             Notifications.clear(this, session)
@@ -353,6 +358,14 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         watchLinks()
         advance()
+    }
+
+    /** A selection arrives as a new chat with the text already in the field. */
+    private fun applySeed(chat: Chat) {
+        val text = seedText ?: return
+        seedText = null
+        chat.newChat()
+        chat.draft = text
     }
 
     /** Links are handed out while the app is on screen; see Opener for why. */
@@ -636,6 +649,7 @@ class MainActivity : ComponentActivity() {
                                 }
                                 // Register it, so the dot and reuse work for the chat you
                                 // start on too, not only for ones you switch to.
+                                applySeed(next)
                                 val key = outcome.session ?: currentKey ?: "current"
                                 currentKey = key
                                 runners[key] = next
@@ -689,6 +703,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_SESSION = "session"
+        const val EXTRA_TEXT = "david_text"
         const val NO_OPTS = "Enter an API key and pick a model in Settings."
         const val SPLASH_MS = 900L
         const val MAX_BUSY = 2
