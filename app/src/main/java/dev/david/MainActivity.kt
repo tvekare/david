@@ -379,7 +379,9 @@ class MainActivity : ComponentActivity() {
             return
         }
         seedText = null
-        if (chat.bubbles.isNotEmpty()) chat.newChat()
+        // No session reset here. Asking the engine to start a new session and then sending
+        // in the same breath is what left a send waiting forever; the text goes into the chat
+        // that is open, and a new chat is one tap away.
         chat.draft = text
     }
 
