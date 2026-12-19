@@ -191,6 +191,14 @@ class Agent(
                     val n = out.read(buf)
                     if (n < 0) break
                     for (record in framer.feed(buf, n)) {
+                        // Command replies carry the id they answer. Without this every
+                        // request() waited out its ten second timeout, which is why a new
+                        // chat or a switch felt like the app was thinking.
+                        runCatching { JSONObject(record) }.getOrNull()?.let { o ->
+                            if (o.optString("type") == "response") {
+                                pending.remove(o.optString("id"))?.complete(o)
+                            }
+                        }
                         Protocol.decode(record)?.let { emit(it) }
                     }
                 }
