@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -156,7 +157,13 @@ fun App(
         drawerContent = {
             // The panel is positioned at once so rows are where the finger lands, and slides
             // visually over it: an animated hit area is what used to swallow the first tap.
-            val slide by animateFloatAsState(if (drawer.isOpen) 0f else -1f, tween(160), label = "drawer")
+            // Same duration and curve the drawer itself uses, so the panel and its contents move as
+            // one thing instead of two.
+            val slide by animateFloatAsState(
+                if (drawer.isOpen) 0f else -1f,
+                tween(250, easing = FastOutSlowInEasing),
+                label = "drawer",
+            )
             ModalDrawerSheet {
                 Column(
                     Modifier

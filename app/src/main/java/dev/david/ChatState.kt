@@ -42,6 +42,10 @@ class Chat(
 
         var text by mutableStateOf(initial)
         var answerable by mutableStateOf(confirmId != null)
+
+        /** Markdown only once the letters have finished arriving; switching earlier shows the
+         * rest of the answer in one jump. Restored history is already there. */
+        var markdown by mutableStateOf(!initialReveal)
     }
 
     val bubbles = mutableStateListOf<Bubble>()
@@ -273,6 +277,17 @@ class Chat(
                 if (gated != null) {
                     settlePending = true
                     return
+                }
+                current?.let { done ->
+                    val left = done.createdAt + Reveal.total(done.text.length) - System.currentTimeMillis()
+                    if (left > 0) {
+                        scope.launch {
+                            delay(left)
+                            done.markdown = true
+                        }
+                    } else {
+                        done.markdown = true
+                    }
                 }
                 current = null
                 markBusy(false)
