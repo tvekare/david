@@ -92,7 +92,7 @@ fun App(
     fetchModels: suspend (String) -> Result<List<Models.Item>> = { Result.success(emptyList()) },
     notifyFinished: Boolean = false,
     onNotifyFinished: (Boolean) -> Unit = {},
-    selectMenu: Boolean = true,
+    selectMenu: Boolean = false,
     onSelectMenu: (Boolean) -> Unit = {},
     busySessions: Set<String> = emptySet(),
     unreadSessions: Set<String> = emptySet(),

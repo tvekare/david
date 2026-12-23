@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
-    private var selectMenu by mutableStateOf(true)
+    private var selectMenu by mutableStateOf(false)
     private var savedKey by mutableStateOf<String?>(null)
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
         // One switch now: keep honouring either key from the older pair of toggles.
         notifyFinished = prefs.getBoolean(NOTIFY, prefs.getBoolean(NOTIFY_SOUND, false))
-        selectMenu = prefs.getBoolean(SELECT_MENU, true)
+        selectMenu = prefs.getBoolean(SELECT_MENU, false)
         applySelectMenu()
         migratePlainKey()
         savedKey = secret.apiKey
