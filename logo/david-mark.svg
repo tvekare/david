@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108">
   <rect width="108" height="108" rx="24" fill="#F6F3EA"/>
-  <g transform="translate(54 52) scale(0.92) translate(-54 -54)">
+  <g transform="translate(54 52) scale(0.87) translate(-54 -54)">
     <path d="M32 66 L32 43 L43 52 L54 33 L65 52 L76 43 L76 66 Q54 74 32 66 Z" fill="#4F5D2A"/>
     <circle cx="54" cy="24" r="4.5" fill="#4F5D2A"/>
     <circle cx="30" cy="33" r="3.5" fill="#4F5D2A"/>

@@ -11,8 +11,8 @@
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.92"
-        android:scaleY="0.92"
+        android:scaleX="0.87"
+        android:scaleY="0.87"
         android:translateY="-2">
 
         <path
