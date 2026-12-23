@@ -54,6 +54,8 @@ fun SettingsScreen(
     savedKey: String? = null,
     notifyFinished: Boolean,
     onNotifyFinished: (Boolean) -> Unit,
+    selectMenu: Boolean,
+    onSelectMenu: (Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     Scaffold(
@@ -117,8 +119,11 @@ fun SettingsScreen(
             ) {
                 Text("Clear undo cache", style = MaterialTheme.typography.bodyLarge)
             }
-            SettingRow("Notify me when it is done") {
+            SettingRow("Notify me when done") {
                 Switch(checked = notifyFinished, onCheckedChange = onNotifyFinished)
+            }
+            SettingRow("Show david when I select text") {
+                Switch(checked = selectMenu, onCheckedChange = onSelectMenu)
             }
             SettingRow("Send when I press enter") {
                 Switch(checked = enterToSend, onCheckedChange = onEnterToSend)

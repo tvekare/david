@@ -92,6 +92,8 @@ fun App(
     fetchModels: suspend (String) -> Result<List<Models.Item>> = { Result.success(emptyList()) },
     notifyFinished: Boolean = false,
     onNotifyFinished: (Boolean) -> Unit = {},
+    selectMenu: Boolean = true,
+    onSelectMenu: (Boolean) -> Unit = {},
     busySessions: Set<String> = emptySet(),
     unreadSessions: Set<String> = emptySet(),
 ) {
@@ -252,6 +254,8 @@ fun App(
                         savedKey = savedKey,
                         notifyFinished = notifyFinished,
                         onNotifyFinished = onNotifyFinished,
+                        selectMenu = selectMenu,
+                        onSelectMenu = onSelectMenu,
                         onBack = { settings = false },
                     )
 

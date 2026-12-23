@@ -1,5 +1,7 @@
 package dev.david
 
+import android.content.ComponentName
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -71,6 +73,7 @@ class MainActivity : ComponentActivity() {
     private var skills by mutableStateOf<List<Skills.Item>>(emptyList())
     private var enterToSend by mutableStateOf(true)
     private var notifyFinished by mutableStateOf(false)
+    private var selectMenu by mutableStateOf(true)
     private var savedKey by mutableStateOf<String?>(null)
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
@@ -133,6 +136,8 @@ class MainActivity : ComponentActivity() {
         enterToSend = prefs.getBoolean(ENTER_TO_SEND, true)
         // One switch now: keep honouring either key from the older pair of toggles.
         notifyFinished = prefs.getBoolean(NOTIFY, prefs.getBoolean(NOTIFY_SOUND, false))
+        selectMenu = prefs.getBoolean(SELECT_MENU, true)
+        applySelectMenu()
         migratePlainKey()
         savedKey = secret.apiKey
         savedModel = secret.model
@@ -300,6 +305,8 @@ class MainActivity : ComponentActivity() {
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
+                                selectMenu = selectMenu,
+                                onSelectMenu = ::chooseSelectMenu,
                             )
                     }
 
@@ -491,6 +498,22 @@ class MainActivity : ComponentActivity() {
         bootedFor = null
         pendingSwitch = null
         advance()
+    }
+
+    /** The selection entry is an activity the system offers; disabling the component removes it
+     * from every app's popover without reinstalling. */
+    private fun applySelectMenu() {
+        packageManager.setComponentEnabledSetting(
+            ComponentName(this, ProcessText::class.java),
+            if (selectMenu) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+    }
+
+    private fun chooseSelectMenu(on: Boolean) {
+        selectMenu = on
+        prefs.edit().putBoolean(SELECT_MENU, on).apply()
+        applySelectMenu()
     }
 
     private fun applyNotifyFinished(on: Boolean) {
@@ -726,6 +749,7 @@ class MainActivity : ComponentActivity() {
         const val MAX_BUSY = 2
         const val LAST_OPEN = "last_open"
         const val NOTIFY = "notify_finished"
+        const val SELECT_MENU = "select_menu"
         const val NOTIFY_SOUND = "notify_sound"
         const val ENTER_TO_SEND = "enter_to_send"
         const val OPEN_OK = "open_approved"
