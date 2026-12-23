@@ -196,7 +196,7 @@ private fun BubbleRow(
     ) {
         // Both sides are plain text. The user's is coloured and right-aligned; nothing is
         // boxed, so the transcript reads as one column of writing.
-        if (!bubble.mine && bubble.markdown && bubble.text.isNotBlank()) {
+        if (!bubble.mine && bubble.text.isNotBlank()) {
             // Settled answers are markdown: the agent writes lists, bold and code, and showing
             // the asterisks is the difference between finished and raw.
             MarkdownText(
