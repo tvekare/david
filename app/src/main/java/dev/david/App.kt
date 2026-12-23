@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -20,8 +19,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,8 +55,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -148,27 +143,21 @@ fun App(
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && settings) { settings = false }
     BackHandler(enabled = openSkill == null && !settings) {
-        scope.launch { drawer.snapTo(DrawerValue.Open) }
+        scope.launch {
+            // One motion: the sheet and its contents animate together. Kept short so a tap
+            // arrives after the sheet, not while it is still moving.
+            drawer.animateTo(DrawerValue.Open, tween(140, easing = FastOutSlowInEasing))
+        }
     }
 
     ModalNavigationDrawer(
         drawerState = drawer,
         gesturesEnabled = depth == 0,
         drawerContent = {
-            // The panel is positioned at once so rows are where the finger lands, and slides
-            // visually over it: an animated hit area is what used to swallow the first tap.
-            // Same duration and curve the drawer itself uses, so the panel and its contents move as
-            // one thing instead of two.
-            val slide by animateFloatAsState(
-                if (drawer.isOpen) 0f else -1f,
-                tween(250, easing = FastOutSlowInEasing),
-                label = "drawer",
-            )
             ModalDrawerSheet {
                 Column(
                     Modifier
                         .fillMaxHeight()
-                        .graphicsLayer { translationX = slide * size.width }
                         .padding(vertical = 8.dp, horizontal = 12.dp),
                 ) {
                     LazyColumn(Modifier.weight(1f)) {
@@ -179,28 +168,12 @@ fun App(
                                     // Ripple and a real touch height: a tap with no feedback is
                                     // indistinguishable from a swallowed one.
                                     .heightIn(min = 48.dp)
-                                    // While the sheet is still sliding, a tap is cancelled
-                                    // before release, so the first tap of every other switch
-                                    // was lost. Press opens immediately in that window; once the
-                                    // drawer is settled, tap and long-press behave normally.
-                                    .then(
-                                        if (drawer.isOpen) {
-                                            Modifier.combinedClickable(
-                                                onClick = {
-                                                    chat.open(session.file.path)
-                                                    scope.launch { drawer.close() }
-                                                },
-                                                onLongClick = { doomed = session },
-                                            )
-                                        } else {
-                                            Modifier.pointerInput(session.file.path) {
-                                                awaitEachGesture {
-                                                    awaitFirstDown(requireUnconsumed = false)
-                                                    chat.open(session.file.path)
-                                                    scope.launch { drawer.close() }
-                                                }
-                                            }
+                                    .combinedClickable(
+                                        onClick = {
+                                            chat.open(session.file.path)
+                                            scope.launch { drawer.close() }
                                         },
+                                        onLongClick = { doomed = session },
                                     ),
                             ) {
                                 SessionTitle(
@@ -283,7 +256,13 @@ fun App(
                     )
 
                 else ->
-                    ChatScreen(chat, enterToSend, onMenu = { scope.launch { drawer.snapTo(DrawerValue.Open) } })
+                    ChatScreen(chat, enterToSend, onMenu = {
+                        scope.launch {
+                            // One motion: the sheet and its contents animate together. Kept short so a tap
+                            // arrives after the sheet, not while it is still moving.
+                            drawer.animateTo(DrawerValue.Open, tween(140, easing = FastOutSlowInEasing))
+                        }
+                    })
             }
         }
     }
