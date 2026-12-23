@@ -1,29 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A crown with three pearls. The band curves with the crown's base so the two read as one
-     object rather than a shape sitting on a line. -->
+<!-- A crown with three pearls. The band is thin and close, following the crown's own curve, and
+     the whole mark is inset and lifted a little: the body is visually heavier than the pearls, so
+     a true geometric centre looked low. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <path
-        android:pathData="M32,66 L32,43 L43,52 L54,33 L65,52 L76,43 L76,66 Q54,74 32,66 Z"
-        android:fillColor="#4F5D2A" />
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.92"
+        android:scaleY="0.92"
+        android:translateY="-2">
 
-    <path
-        android:pathData="M54,19.5 a4.5,4.5 0 1,0 0.01,0 z"
-        android:fillColor="#4F5D2A" />
-    <path
-        android:pathData="M30,29.5 a3.5,3.5 0 1,0 0.01,0 z"
-        android:fillColor="#4F5D2A" />
-    <path
-        android:pathData="M78,29.5 a3.5,3.5 0 1,0 0.01,0 z"
-        android:fillColor="#4F5D2A" />
+        <path
+            android:pathData="M32,66 L32,43 L43,52 L54,33 L65,52 L76,43 L76,66 Q54,74 32,66 Z"
+            android:fillColor="#4F5D2A" />
 
-    <path
-        android:pathData="M34,84 Q54,91 74,84"
-        android:strokeColor="#4F5D2A"
-        android:strokeWidth="8"
-        android:strokeLineCap="round" />
+        <path
+            android:pathData="M54,19.5 a4.5,4.5 0 1,0 0.01,0 z"
+            android:fillColor="#4F5D2A" />
+        <path
+            android:pathData="M30,29.5 a3.5,3.5 0 1,0 0.01,0 z"
+            android:fillColor="#4F5D2A" />
+        <path
+            android:pathData="M78,29.5 a3.5,3.5 0 1,0 0.01,0 z"
+            android:fillColor="#4F5D2A" />
+
+        <path
+            android:pathData="M37,80 Q54,86 71,80"
+            android:strokeColor="#4F5D2A"
+            android:strokeWidth="7"
+            android:strokeLineCap="round" />
+    </group>
 </vector>
