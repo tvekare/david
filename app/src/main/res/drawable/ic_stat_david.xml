@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark as a status-bar silhouette: the crown alone, without its band, so it survives
-     being shrunk to 24dp. -->
+<!-- The mark as a status-bar silhouette: pearls dropped, band thickened, because 24dp turns
+     detail into mush. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,6 +8,12 @@
     android:viewportHeight="108">
 
     <path
-        android:pathData="M26,78 L26,34 L41,47 L54,22 L67,47 L82,34 L82,78 Z"
+        android:pathData="M30,66 L30,40 L43,50 L54,28 L65,50 L78,40 L78,66 Q54,76 30,66 Z"
         android:fillColor="#FFFFFF" />
+
+    <path
+        android:pathData="M32,84 Q54,92 76,84"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="13"
+        android:strokeLineCap="round" />
 </vector>

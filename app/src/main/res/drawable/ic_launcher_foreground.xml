@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A crown: three points, one band. Simple enough to read at 48dp and to cut as a silhouette. -->
+<!-- A crown with three pearls. The band curves with the crown's base so the two read as one
+     object rather than a shape sitting on a line. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
@@ -7,10 +8,22 @@
     android:viewportHeight="108">
 
     <path
-        android:pathData="M30,72 L30,40 L43,51 L54,30 L65,51 L78,40 L78,72 Z"
+        android:pathData="M32,66 L32,43 L43,52 L54,33 L65,52 L76,43 L76,66 Q54,74 32,66 Z"
         android:fillColor="#4F5D2A" />
 
     <path
-        android:pathData="M32,76 h44 a3,3 0 0 1 0,6 h-44 a3,3 0 0 1 0,-6 z"
+        android:pathData="M54,19.5 a4.5,4.5 0 1,0 0.01,0 z"
         android:fillColor="#4F5D2A" />
+    <path
+        android:pathData="M30,29.5 a3.5,3.5 0 1,0 0.01,0 z"
+        android:fillColor="#4F5D2A" />
+    <path
+        android:pathData="M78,29.5 a3.5,3.5 0 1,0 0.01,0 z"
+        android:fillColor="#4F5D2A" />
+
+    <path
+        android:pathData="M34,84 Q54,91 74,84"
+        android:strokeColor="#4F5D2A"
+        android:strokeWidth="8"
+        android:strokeLineCap="round" />
 </vector>
