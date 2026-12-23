@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The mark as a status-bar silhouette: thicker than the launcher version, because 24dp
-     shrinks a 7-unit stroke into a hairline. -->
+<!-- The mark as a status-bar silhouette: the crown alone, without its band, so it survives
+     being shrunk to 24dp. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
@@ -8,12 +8,6 @@
     android:viewportHeight="108">
 
     <path
-        android:pathData="M54,32 A22,22 0 1,1 32,54"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="16"
-        android:strokeLineCap="round" />
-
-    <path
-        android:pathData="M54,20 a13,13 0 1,0 0.01,0 z"
+        android:pathData="M26,78 L26,34 L41,47 L54,22 L67,47 L82,34 L82,78 Z"
         android:fillColor="#FFFFFF" />
 </vector>
