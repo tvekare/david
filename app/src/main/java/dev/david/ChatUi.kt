@@ -184,6 +184,23 @@ private fun BubbleList(
     }
 }
 
+/**
+ * Whether rendering this as markdown would change anything. Prose that happens to wrap is left in
+ * the plain reveal, so it never reflows; a list, table, heading, quote, code block or emphasis does
+ * get the renderer, because it has structure the plain text cannot show.
+ */
+private fun looksMarkdown(text: String): Boolean {
+    if (Regex("(?m)^```").containsMatchIn(text)) return true
+    if (Regex("(?m)^#{1,6}\\s").containsMatchIn(text)) return true
+    if (Regex("(?m)^\\s*([-*+]|\\d+\\.)\\s+").containsMatchIn(text)) return true
+    if (Regex("(?m)^\\s*>").containsMatchIn(text)) return true
+    if (text.contains("**") || text.contains("__")) return true
+    if (Regex("\\[[^\\]]+\\]\\([^)]+\\)").containsMatchIn(text)) return true
+    if (Regex("(?m)^\\s*\\|[^\\n]*\\|").containsMatchIn(text)) return true
+    if (Regex("`[^`\\n]+`").containsMatchIn(text)) return true
+    return false
+}
+
 @Composable
 private fun BubbleRow(
     bubble: Chat.Bubble,
@@ -196,7 +213,7 @@ private fun BubbleRow(
     ) {
         // Both sides are plain text. The user's is coloured and right-aligned; nothing is
         // boxed, so the transcript reads as one column of writing.
-        if (!bubble.mine && bubble.markdown && bubble.text.isNotBlank()) {
+        if (!bubble.mine && bubble.markdown && looksMarkdown(bubble.text)) {
             // Settled answers are markdown: the agent writes lists, bold and code, and showing
             // the asterisks is the difference between finished and raw.
             MarkdownText(
