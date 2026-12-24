@@ -3,7 +3,9 @@
 ### A zero setup AI chat app with a full toolchain and skills built in
 
 <p align="center">
-  <img src="docs/screenshot.png" width="300" alt="a conversation where david turns Moby-Dick into a single page, with every word linked to Wiktionary">
+  <img src="docs/screenshot.png" width="260" alt="a conversation where david turns Moby-Dick into a single page, with every word linked to Wiktionary">
+  <img src="docs/settings.png" width="260" alt="the settings page: API key and model, folders, notify me when done, show david when I select text, runtime versions, skills">
+  <img src="docs/models.png" width="260" alt="choosing an OpenRouter model, with the media models for images, speech, music and video below">
 </p>
 
 The gap this is intended to fill is between AI chat apps that can't really do anything, that can't
