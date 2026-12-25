@@ -78,6 +78,9 @@ class MainActivity : ComponentActivity() {
     private var savedModel by mutableStateOf<String?>(null)
     private var savedMedia by mutableStateOf(MediaSelection())
     private var seedText: String? = null
+
+    /** True while this launch came from another app's selection popover, so back returns there. */
+    private var fromSelection by mutableStateOf(false)
     private var watching = false
     private var watchingLinks = false
     private var openAsk by mutableStateOf<OpenAsk?>(null)
@@ -150,6 +153,7 @@ class MainActivity : ComponentActivity() {
             )
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
+        if (seedText != null) fromSelection = true
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
@@ -305,6 +309,8 @@ class MainActivity : ComponentActivity() {
                                 onFolders = ::editFolders,
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
+                                fromSelection = fromSelection,
+                                onLeaveChat = { finish() },
                                 selectMenu = selectMenu,
                                 onSelectMenu = ::chooseSelectMenu,
                             )
@@ -356,6 +362,7 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
+        if (seedText != null) fromSelection = true
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session

@@ -91,6 +91,8 @@ fun App(
     onSaveKey: (String, String, MediaSelection) -> Unit = { _, _, _ -> },
     fetchModels: suspend (String) -> Result<List<Models.Item>> = { Result.success(emptyList()) },
     notifyFinished: Boolean = false,
+    fromSelection: Boolean = false,
+    onLeaveChat: () -> Unit = {},
     onNotifyFinished: (Boolean) -> Unit = {},
     selectMenu: Boolean = false,
     onSelectMenu: (Boolean) -> Unit = {},
@@ -145,11 +147,9 @@ fun App(
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && settings) { settings = false }
     BackHandler(enabled = openSkill == null && !settings) {
-        scope.launch {
-            // One motion: the sheet and its contents animate together. Kept short so a tap
-            // arrives after the sheet, not while it is still moving.
-            drawer.animateTo(DrawerValue.Open, tween(140, easing = FastOutSlowInEasing))
-        }
+        // Arrived from a text selection in another app: back belongs to that app, not to the
+        // chat list. Otherwise back opens the drawer, as it always did.
+        if (fromSelection) onLeaveChat() else scope.launch { drawer.animateTo(DrawerValue.Open, tween(140, easing = FastOutSlowInEasing)) }
     }
 
     ModalNavigationDrawer(
