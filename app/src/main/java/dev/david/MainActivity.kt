@@ -27,6 +27,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -81,6 +82,12 @@ class MainActivity : ComponentActivity() {
 
     /** True while this launch came from another app's selection popover, so back returns there. */
     private var fromSelection by mutableStateOf(false)
+
+    /** Chats visited before the current one, most recent last; back retraces them. */
+    private val chatBack = mutableStateListOf<String>()
+
+    /** Set while a back-originated switch is settling, so it does not push itself onto the stack. */
+    private var retracing = false
     private var watching = false
     private var watchingLinks = false
     private var openAsk by mutableStateOf<OpenAsk?>(null)
@@ -156,6 +163,7 @@ class MainActivity : ComponentActivity() {
         // Derived from this intent every time: a plain launch must not inherit a previous
         // selection's back behaviour.
         fromSelection = seedText != null
+        if (fromSelection) chatBack.clear()
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
@@ -188,6 +196,14 @@ class MainActivity : ComponentActivity() {
                 // Fade the outgoing transcript out, reboot, then let LaunchedEffect(step) fade in.
                 LaunchedEffect(pendingSwitch) {
                     val path = pendingSwitch ?: return@LaunchedEffect
+                    // Record where we came from, unless this switch IS the back step.
+                    if (!retracing) {
+                        val from = currentKey
+                        if (from != null && from != path && from != "current" && File(from).isFile) {
+                            if (chatBack.lastOrNull() != from) chatBack.add(from)
+                        }
+                    }
+                    retracing = false
 
                     // A runner that is already alive is reused. Switching back to a chat
                     // that is still working must never restart its engine.
@@ -315,6 +331,13 @@ class MainActivity : ComponentActivity() {
                                 // A selection launch is a detour: back leaves the app
                                 // entirely rather than dropping a seeded chat into recents.
                                 onLeaveChat = { finishAndRemoveTask() },
+                                canGoBack = chatBack.isNotEmpty(),
+                                onBack = {
+                                    chatBack.removeLastOrNull()?.let { previous ->
+                                        retracing = true
+                                        pendingSwitch = previous
+                                    }
+                                },
                                 selectMenu = selectMenu,
                                 onSelectMenu = ::chooseSelectMenu,
                             )
@@ -369,6 +392,7 @@ class MainActivity : ComponentActivity() {
         // Derived from this intent every time: a plain launch must not inherit a previous
         // selection's back behaviour.
         fromSelection = seedText != null
+        if (fromSelection) chatBack.clear()
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session

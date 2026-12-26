@@ -93,6 +93,8 @@ fun App(
     notifyFinished: Boolean = false,
     fromSelection: Boolean = false,
     onLeaveChat: () -> Unit = {},
+    canGoBack: Boolean = false,
+    onBack: () -> Unit = {},
     onNotifyFinished: (Boolean) -> Unit = {},
     selectMenu: Boolean = false,
     onSelectMenu: (Boolean) -> Unit = {},
@@ -146,11 +148,10 @@ fun App(
     // Back walks out one level and then opens the chat list, rather than leaving.
     BackHandler(enabled = openSkill != null) { openSkill = null }
     BackHandler(enabled = openSkill == null && settings) { settings = false }
-    BackHandler(enabled = openSkill == null && !settings) {
-        // Arrived from a text selection in another app: back belongs to that app, not to the
-        // chat list. Otherwise back opens the drawer, as it always did.
-        if (fromSelection) onLeaveChat() else scope.launch { drawer.animateTo(DrawerValue.Open, tween(140, easing = FastOutSlowInEasing)) }
-    }
+    // Back retraces chats, not the drawer. With nothing left to retrace: a selection launch
+    // returns to the app it came from, and anything else is the system's back (exit).
+    BackHandler(enabled = openSkill == null && !settings && canGoBack) { onBack() }
+    BackHandler(enabled = openSkill == null && !settings && !canGoBack && fromSelection) { onLeaveChat() }
 
     ModalNavigationDrawer(
         drawerState = drawer,
