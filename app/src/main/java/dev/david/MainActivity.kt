@@ -153,7 +153,9 @@ class MainActivity : ComponentActivity() {
             )
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
-        if (seedText != null) fromSelection = true
+        // Derived from this intent every time: a plain launch must not inherit a previous
+        // selection's back behaviour.
+        fromSelection = seedText != null
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
@@ -310,7 +312,9 @@ class MainActivity : ComponentActivity() {
                                 notifyFinished = notifyFinished,
                                 onNotifyFinished = ::applyNotifyFinished,
                                 fromSelection = fromSelection,
-                                onLeaveChat = { finish() },
+                                // A selection launch is a detour: back leaves the app
+                                // entirely rather than dropping a seeded chat into recents.
+                                onLeaveChat = { finishAndRemoveTask() },
                                 selectMenu = selectMenu,
                                 onSelectMenu = ::chooseSelectMenu,
                             )
@@ -362,7 +366,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         // Selected text from the system popover, if that is how this launch started.
         seedText = intent?.getStringExtra(EXTRA_TEXT)
-        if (seedText != null) fromSelection = true
+        // Derived from this intent every time: a plain launch must not inherit a previous
+        // selection's back behaviour.
+        fromSelection = seedText != null
         (step as? Step.Ready)?.chat?.let { applySeed(it) }
         intent?.getStringExtra(EXTRA_SESSION)?.let { session ->
             pendingSwitch = session
