@@ -28,7 +28,7 @@ jobs:
           ./gitleaks detect --source . --redact --verbose
           ./gitleaks detect --source . --redact --log-opts="--all" --no-git=false --verbose
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           # semgrep.s own protobuf/opentelemetry stack has no wheels for 3.14 yet.
           python-version: "3.12"
