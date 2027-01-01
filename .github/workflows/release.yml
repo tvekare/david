@@ -25,7 +25,7 @@ jobs:
           yes | "$SDKMAN" --licenses > /dev/null 2>&1 || true
           "$SDKMAN" "platforms;android-37.0" "build-tools;37.0.0"
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
 
       - name: Signing key
         env:
