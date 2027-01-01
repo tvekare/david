@@ -144,5 +144,5 @@ dependencies {
 
     // Real org.json for JVM unit tests; the android.jar stub throws "Stub!".
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20261213")
 }
